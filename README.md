@@ -46,10 +46,12 @@ platform-docs/
 │   ├── monitoring/           README.md  setup.md  troubleshooting.md  queries.md
 │   ├── pgaas/                README.md  setup.md  troubleshooting.md
 │   └── rpaas/                README.md  setup.md  troubleshooting.md
-└── code/                     the files those guides use; copy them into your project or the platform repos
-    ├── springboot/           Spring Boot app files (vault loader, application.yml, Dockerfile, compose, …)
-    ├── node/                 Node.js app files (app.js, vault.js, monitoring.js, db.js, Dockerfile, compose, …)
-    └── platform/             one-off additions to the platform repos (Prometheus job, PGaas server, RPaaS app, SQL role)
+└── code/                     the files those guides use, split the same way
+    ├── app/                  springboot/  node/        all four wired together: application.yml, app.js, compose, Dockerfile, .env
+    ├── vault/                springboot/  node/        vault loader (Spring + Node), spring.factories, test config
+    ├── monitoring/           springboot/  node/        metrics/log deps and middleware; prometheus-job.yml
+    ├── pgaas/                                          read-only SQL role, pgaas-servers.yml entry
+    └── rpaas/                                          application file to import
 ```
 
 [`docs/README.md`](docs/README.md) indexes the guides; [`code/README.md`](code/README.md) lists every file and where it goes.

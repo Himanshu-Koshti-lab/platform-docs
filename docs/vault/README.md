@@ -18,7 +18,7 @@ The vault's own [consumer guide](https://github.com/Himanshu-Koshti-lab/vault-ma
    → app starts; stops instead if the vault is down or a key is missing
 ```
 
-Start it first: [vault/setup.md](setup.md). Problems: [vault/troubleshooting.md](troubleshooting.md).
+Start it first: [vault/setup.md](setup.md). Problems: [vault/troubleshooting.md](troubleshooting.md). Code: [`code/vault/`](../../code/vault) (the vault loader for Spring Boot and Node).
 
 ---
 
@@ -55,17 +55,17 @@ VAULT_CLIENT_ID=orders-service-dev-3f9a…
 VAULT_CLIENT_SECRET=<shown once in the UI>
 ```
 
-Put them in a **git-ignored** `.env` in your project, starting from `.env.example` in [`code/springboot/`](../../code/springboot/.env.example) or [`code/node/`](../../code/node/.env.example) (add `.env` to `.gitignore`). Docker Compose reads it automatically; for host runs, `set -a; . ./.env; set +a`.
+Put them in a **git-ignored** `.env` in your project, starting from `.env.example` in [`code/app/springboot/`](../../code/app/springboot/.env.example) or [`code/app/node/`](../../code/app/node/.env.example) (add `.env` to `.gitignore`). Docker Compose reads it automatically; for host runs, `set -a; . ./.env; set +a`.
 
 The environment comes from the credential, not the code: deploy the same build with the `-dev-` credential in dev and the `-prod-` one in prod.
 
 ## 3. Spring Boot
 
-1. Copy [`code/springboot/VaultEnvironmentPostProcessor.java`](../../code/springboot/VaultEnvironmentPostProcessor.java) into your project and fix the package. It needs no extra dependency: it uses the JDK HTTP client and Spring Boot's own JSON parser.
+1. Copy [`code/vault/springboot/VaultEnvironmentPostProcessor.java`](../../code/vault/springboot/VaultEnvironmentPostProcessor.java) into your project and fix the package. It needs no extra dependency: it uses the JDK HTTP client and Spring Boot's own JSON parser.
 2. On **Spring Boot 3.x**, swap the import as the comment in the file says (Boot 4 moved `EnvironmentPostProcessor` to `org.springframework.boot`).
-3. Register it: copy [`code/springboot/spring.factories`](../../code/springboot/spring.factories) to `src/main/resources/META-INF/spring.factories`. It has the Boot 4 line active and the Boot 3 line commented out.
+3. Register it: copy [`code/vault/springboot/spring.factories`](../../code/vault/springboot/spring.factories) to `src/main/resources/META-INF/spring.factories`. It has the Boot 4 line active and the Boot 3 line commented out.
 
-4. Configure it in `application.yml` (already in [`code/springboot/application.yml`](../../code/springboot/application.yml)):
+4. Configure it in `application.yml` (already in [`code/app/springboot/application.yml`](../../code/app/springboot/application.yml)):
 
    ```yaml
    vault:
@@ -91,11 +91,11 @@ The environment comes from the credential, not the code: deploy the same build w
 
 Nothing else changes: `${…}`, `@Value` and `@ConfigurationProperties` resolve from the vault. If the vault is unreachable, the credential is wrong or a key is missing, the app stops at startup and says why, for example `Secrets missing in vault: [DB_PASSWORD]`.
 
-**Tests:** copy [`code/springboot/application-test.yml`](../../code/springboot/application-test.yml) to `src/test/resources/` and annotate tests with `@ActiveProfiles("test")`. It turns the vault off and sets the values directly.
+**Tests:** copy [`code/vault/springboot/application-test.yml`](../../code/vault/springboot/application-test.yml) to `src/test/resources/` and annotate tests with `@ActiveProfiles("test")`. It turns the vault off and sets the values directly.
 
 ## 4. Node.js
 
-1. Copy [`code/node/vault.js`](../../code/node/vault.js). It uses Node's built-in `fetch` (Node 18+), no packages.
+1. Copy [`code/vault/node/vault.js`](../../code/vault/node/vault.js). It uses Node's built-in `fetch` (Node 18+), no packages.
 2. Load the secrets **before** anything that reads them, such as `db.js`, which creates its pool when it is first required:
 
    ```js

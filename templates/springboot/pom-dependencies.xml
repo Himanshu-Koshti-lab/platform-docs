@@ -1,0 +1,21 @@
+<!-- Add inside <dependencies> in pom.xml -->
+
+<!-- Health and metrics endpoints (/actuator/health, /actuator/prometheus) -->
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+
+<!-- Prometheus format for Micrometer metrics -->
+<dependency>
+    <groupId>io.micrometer</groupId>
+    <artifactId>micrometer-registry-prometheus</artifactId>
+    <scope>runtime</scope>
+</dependency>
+
+<!-- Postgres driver (HikariCP comes with spring-boot-starter-jdbc / -data-jpa) -->
+<dependency>
+    <groupId>org.postgresql</groupId>
+    <artifactId>postgresql</artifactId>
+    <scope>runtime</scope>
+</dependency>

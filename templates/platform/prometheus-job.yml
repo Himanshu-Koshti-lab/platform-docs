@@ -1,0 +1,17 @@
+# Add under scrape_configs in ~/Work/monitoring-infrastructure/prometheus/prometheus.yml
+# then reload:  curl -X POST http://localhost:9090/-/reload
+
+  # Spring Boot
+  - job_name: orders-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["orders-service:8081"]          # App on host: "host.docker.internal:8081"
+        labels:
+          env: dev
+
+  # Node.js (use instead of the above)
+  # - job_name: orders-service
+  #   static_configs:                             # /metrics is the default path
+  #     - targets: ["orders-service:3001"]        # App on host: "host.docker.internal:3001"
+  #       labels:
+  #         env: dev

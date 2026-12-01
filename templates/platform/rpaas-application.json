@@ -1,0 +1,27 @@
+{
+  "id": "orders-service",
+  "name": "Orders Service",
+  "description": "Order API. Metrics: http://localhost:3000 (job orders-service). DB: http://localhost:8090/?server=orders-service",
+  "version": "1.0.0",
+  "status": "active",
+  "owner": {
+    "team": "Orders Team",
+    "email": "orders-team@example.com"
+  },
+  "repository": {
+    "url": "https://github.com/<org>/orders-service",
+    "defaultBranch": "main"
+  },
+  "servicenow": {
+    "configurationItem": "orders-service",
+    "assignmentGroup": "Service Desk",
+    "changeType": "normal",
+    "incidentCategory": "software"
+  },
+  "environments": [
+    { "name": "dev", "url": "http://localhost:8081" },
+    { "name": "qa", "url": "https://orders-qa.example.com" },
+    { "name": "prod", "url": "https://orders.example.com" }
+  ],
+  "tags": ["springboot", "postgres"]
+}

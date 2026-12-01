@@ -1,0 +1,47 @@
+# Spring Boot app + its Postgres, wired into monitoring-infrastructure.
+# Start monitoring first (it creates the network), then: docker compose up -d --build
+
+services:
+  orders-service:
+    build: .
+    container_name: orders-service           # Prometheus target: orders-service:8081
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:postgresql://orders-db:5432/orders
+      DB_USER: orders
+      DB_PASSWORD: ${DB_PASSWORD:-orders-dev-password}
+    labels:
+      monitoring.logs: "true"                # Alloy ships stdout to Loki
+    depends_on:
+      orders-db:
+        condition: service_healthy
+    networks:
+      - default
+      - monitoring
+    restart: unless-stopped
+
+  orders-db:
+    image: postgres:17-alpine
+    container_name: orders-db
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-orders-dev-password}
+    ports:
+      - "5434:5432"                          # PGaas connects to localhost:5434 (5432/5433 are taken)
+    volumes:
+      - orders-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U orders -d orders"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  orders-db-data:
+
+networks:
+  monitoring:
+    external: true
+    name: monitoring-infrastructure_monitoring

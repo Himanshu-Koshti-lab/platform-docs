@@ -1,0 +1,46 @@
+# Spring Boot settings for running on PGaas + RPaaS + monitoring-infrastructure.
+# Replace orders-service / orders with your app's name and database.
+
+spring:
+  application:
+    name: orders-service                     # Same name everywhere: Prometheus job, container, PGaas id, RPaaS id
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/orders}
+    username: ${DB_USER:orders}
+    password: ${DB_PASSWORD:orders-dev-password}
+    hikari:
+      pool-name: orders-service-pool         # Label on hikaricp_* metrics
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      data-source-properties:
+        ApplicationName: orders-service      # Shown in PGaas Info -> Sessions
+
+server:
+  address: 0.0.0.0                           # Reachable from Prometheus in Docker
+  port: ${PORT:8081}                         # Not 8080: RPaaS's ServiceNow mock uses it
+
+# --- Metrics -> Prometheus ---
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus      # /actuator/prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true                        # /actuator/health/liveness and /readiness
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      version: "@project.version@"           # Matches the RPaaS release version (needs spring-boot-starter-parent)
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true           # p95/p99 latency in Grafana
+
+# --- Logs -> Loki (JSON lines, Spring Boot 3.4+) ---
+logging:
+  structured:
+    format:
+      console: ecs                           # In Docker: JSON to stdout, collected by Alloy
+      # file: ecs                            # On the host: uncomment together with file.name
+  # file:
+  #   name: ${HOME}/Work/monitoring-infrastructure/app-logs/orders-service/app.log

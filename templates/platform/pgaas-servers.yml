@@ -1,0 +1,8 @@
+# Add the entry under pgaas.servers in ~/Work/PGaas/pgaas-servers.yml, then restart PGaas.
+# That file is git-ignored there because it holds passwords. Don't commit real passwords here.
+pgaas:
+  servers:
+    - id: orders-service                               # App name; used in URLs: ?server=orders-service
+      url: jdbc:postgresql://localhost:5434/orders     # As seen from PGaas (on the host)
+      username: pgaas_reader
+      password: change-me

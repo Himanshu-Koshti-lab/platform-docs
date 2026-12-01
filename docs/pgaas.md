@@ -27,7 +27,7 @@ Run it as the database owner:
 docker exec -i orders-db psql -U orders -d orders < templates/platform/db-readonly-role.sql
 
 # Any other Postgres
-psql "postgres://orders@<host>:5434/orders" -f templates/platform/db-readonly-role.sql
+psql "postgres://orders@<host>:5435/orders" -f templates/platform/db-readonly-role.sql
 ```
 
 `pg_monitor` is what makes the **Sessions** and **Recent ops** views complete; without it PGaas only sees its own sessions.
@@ -40,7 +40,7 @@ Edit `~/Work/PGaas/pgaas-servers.yml` (copy `pgaas-servers.example.yml` if it do
 pgaas:
   servers:
     - id: orders-service                              # same name as the app
-      url: jdbc:postgresql://localhost:5434/orders
+      url: jdbc:postgresql://localhost:5435/orders
       username: pgaas_reader
       password: change-me
 ```
@@ -82,7 +82,7 @@ Add one entry per environment, with the environment in the id:
 
 ```yaml
     - id: orders-service-dev
-      url: jdbc:postgresql://localhost:5434/orders
+      url: jdbc:postgresql://localhost:5435/orders
       ...
     - id: orders-service-qa
       url: jdbc:postgresql://qa-db.internal:5432/orders

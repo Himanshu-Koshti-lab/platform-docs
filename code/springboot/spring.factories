@@ -1,0 +1,9 @@
+# Copy to src/main/resources/META-INF/spring.factories
+# Registers the vault loader so it runs before the application context starts.
+# Change com.example.orders.vault to the package you put the class in.
+
+# Spring Boot 4.x
+org.springframework.boot.EnvironmentPostProcessor=com.example.orders.vault.VaultEnvironmentPostProcessor
+
+# Spring Boot 3.x: use this line instead (and the matching import in the class)
+# org.springframework.boot.env.EnvironmentPostProcessor=com.example.orders.vault.VaultEnvironmentPostProcessor

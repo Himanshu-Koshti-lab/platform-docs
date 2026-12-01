@@ -4,7 +4,7 @@
 
 With the vault, your app's repo, image and compose file hold only **one** secret, the vault client secret, instead of every password and API key.
 
-The vault's own [consumer guide](https://github.com/Himanshu-Koshti-lab/vault-manager/blob/main/docs/consumer-integration.md) covers more languages and Kubernetes. This page is how it fits with the other platforms, with templates checked against Spring Boot 3.5 and 4.2 and against Node.
+The vault's own [consumer guide](https://github.com/Himanshu-Koshti-lab/vault-manager/blob/main/docs/consumer-integration.md) covers more languages and Kubernetes. This page is how it fits with the other platforms, with code in [`code/`](../code) checked against Spring Boot 3.5 and 4.2 and against Node.
 
 ```
  orders-service startup                                   vault-manager :8085
@@ -64,7 +64,7 @@ In the admin UI:
    | Key | Dev value |
    |---|---|
    | `DB_USER` | `orders` |
-   | `DB_PASSWORD` | the password your dev Postgres was created with (`orders-dev-password` in the templates) |
+   | `DB_PASSWORD` | the password your dev Postgres was created with (`orders-dev-password` in `code/`) |
    | `PAYMENT_API_KEY`, … | any other secret the app needs |
 
 3. Under **Client credentials → Generate credential**. Copy the **client secret** now: it is shown once. The client id looks like `orders-service-dev-3f9a…`.
@@ -87,24 +87,17 @@ VAULT_CLIENT_ID=orders-service-dev-3f9a…
 VAULT_CLIENT_SECRET=<shown once in the UI>
 ```
 
-Put them in a **git-ignored** `.env` in your project (add `.env` to `.gitignore`). Docker Compose reads it automatically; for host runs, `set -a; . ./.env; set +a`.
+Put them in a **git-ignored** `.env` in your project, starting from `.env.example` in [`code/springboot/`](../code/springboot/.env.example) or [`code/node/`](../code/node/.env.example) (add `.env` to `.gitignore`). Docker Compose reads it automatically; for host runs, `set -a; . ./.env; set +a`.
 
 The environment comes from the credential, not the code: deploy the same build with the `-dev-` credential in dev and the `-prod-` one in prod.
 
 ## 4. Spring Boot
 
-1. Copy [`templates/springboot/VaultEnvironmentPostProcessor.java`](../templates/springboot/VaultEnvironmentPostProcessor.java) into your project and fix the package. It needs no extra dependency: it uses the JDK HTTP client and Spring Boot's own JSON parser.
+1. Copy [`code/springboot/VaultEnvironmentPostProcessor.java`](../code/springboot/VaultEnvironmentPostProcessor.java) into your project and fix the package. It needs no extra dependency: it uses the JDK HTTP client and Spring Boot's own JSON parser.
 2. On **Spring Boot 3.x**, swap the import as the comment in the file says (Boot 4 moved `EnvironmentPostProcessor` to `org.springframework.boot`).
-3. Register it in `src/main/resources/META-INF/spring.factories`:
+3. Register it: copy [`code/springboot/spring.factories`](../code/springboot/spring.factories) to `src/main/resources/META-INF/spring.factories`. It has the Boot 4 line active and the Boot 3 line commented out.
 
-   ```properties
-   # Spring Boot 4.x
-   org.springframework.boot.EnvironmentPostProcessor=com.example.orders.vault.VaultEnvironmentPostProcessor
-   # Spring Boot 3.x
-   # org.springframework.boot.env.EnvironmentPostProcessor=com.example.orders.vault.VaultEnvironmentPostProcessor
-   ```
-
-4. Configure it in `application.yml` (already in the [template](../templates/springboot/application.yml)):
+4. Configure it in `application.yml` (already in [`code/springboot/application.yml`](../code/springboot/application.yml)):
 
    ```yaml
    vault:
@@ -130,11 +123,11 @@ The environment comes from the credential, not the code: deploy the same build w
 
 Nothing else changes: `${…}`, `@Value` and `@ConfigurationProperties` resolve from the vault. If the vault is unreachable, the credential is wrong or a key is missing, the app stops at startup and says why, for example `Secrets missing in vault: [DB_PASSWORD]`.
 
-**Tests:** `src/test/resources/application.yml` (or a test profile) with `vault.enabled: false` and the values set directly.
+**Tests:** copy [`code/springboot/application-test.yml`](../code/springboot/application-test.yml) to `src/test/resources/` and annotate tests with `@ActiveProfiles("test")`. It turns the vault off and sets the values directly.
 
 ## 5. Node.js
 
-1. Copy [`templates/node/vault.js`](../templates/node/vault.js). It uses Node's built-in `fetch` (Node 18+), no packages.
+1. Copy [`code/node/vault.js`](../code/node/vault.js). It uses Node's built-in `fetch` (Node 18+), no packages.
 2. Load the secrets **before** anything that reads them, such as `db.js`, which creates its pool when it is first required:
 
    ```js
@@ -163,7 +156,7 @@ Nothing else changes: `${…}`, `@Value` and `@ConfigurationProperties` resolve 
 
 ## 6. App in Docker
 
-The app container reaches the vault on the host through `host.docker.internal`. Both compose templates already have this:
+The app container reaches the vault on the host through `host.docker.internal`. Both compose files in `code/` already have this:
 
 ```yaml
 services:
@@ -195,7 +188,7 @@ Apps running on the host itself don't need this rule.
 
 | Platform | What changes with the vault |
 |---|---|
-| **Monitoring** | Log only key **names** when secrets load, never values (both templates do). A failed vault read stops the app, so Prometheus shows the target **DOWN** and Loki has the reason (`startup failed` / `Could not load secrets`). Ship the vault's own logs too: give its container the `monitoring.logs=true` label, or point `logging.file.name` into `app-logs/vault-manager/` |
+| **Monitoring** | Log only key **names** when secrets load, never values (both `code/` samples do). A failed vault read stops the app, so Prometheus shows the target **DOWN** and Loki has the reason (`startup failed` / `Could not load secrets`). Ship the vault's own logs too: give its container the `monitoring.logs=true` label, or point `logging.file.name` into `app-logs/vault-manager/` |
 | **PGaas** | The app's DB password lives in the vault. PGaas's `pgaas_reader` password stays in `PGaas/pgaas-servers.yml`, which is git-ignored. Don't give PGaas the app's credentials |
 | **RPaaS** | Changing a secret takes effect only when the app restarts, so a password or key rotation is a release: put it in the release notes and the RFC implementation plan, with the vault's **Audit log** (showing the new version was read) as evidence |
 

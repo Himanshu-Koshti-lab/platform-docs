@@ -6,7 +6,7 @@ Nothing in your app's code changes. You register the app once, then create a rel
 
 ## 1. Register the application
 
-Keep an application file in your project, e.g. `<your-project>/rpaas/orders-service.json`, from [`templates/platform/rpaas-application.json`](../templates/platform/rpaas-application.json):
+Keep an application file in your project, e.g. `<your-project>/rpaas/orders-service.json`, from [`code/platform/rpaas-application.json`](../code/platform/rpaas-application.json):
 
 ```json
 {

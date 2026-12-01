@@ -20,7 +20,7 @@ npm install express prom-client pino pg
 
 ## 2. Metrics and logs
 
-Copy [`templates/node/monitoring.js`](../templates/node/monitoring.js) into your project. It exports:
+Copy [`code/node/monitoring.js`](../code/node/monitoring.js) into your project. It exports:
 
 | Export | What |
 |---|---|
@@ -29,41 +29,19 @@ Copy [`templates/node/monitoring.js`](../templates/node/monitoring.js) into your
 | `logger` | pino logger; stdout by default, or a file when `LOG_FILE` is set |
 | `register` | prom-client registry, for your own business metrics |
 
-Wire it in `app.js`:
+Use [`code/node/app.js`](../code/node/app.js) as the entry point. What matters in it is the order:
 
 ```js
-const express = require('express');
-const { logger, monitor, metricsHandler } = require('./monitoring');
-const { loadSecretsIntoEnv } = require('./vault');
-
 async function main() {
-  // Secrets first: db.js reads DB_USER / DB_PASSWORD when it is required (see step 3)
-  const keys = await loadSecretsIntoEnv(['DB_USER', 'DB_PASSWORD']);
-  logger.info({ keys }, 'secrets loaded from vault');      // names only, never values
-  const { pool } = require('./db');
-
+  await loadSecretsIntoEnv(['DB_USER', 'DB_PASSWORD']);   // 1. secrets from the vault (step 3)
+  const { pool } = require('./db');                       // 2. then the DB pool, which reads them
   const app = express();
-  app.use(monitor);
+  app.use(monitor);                                       // 3. metrics for every request
   app.get('/metrics', metricsHandler);
-  app.get('/health', async (req, res) => {
-    await pool.query('select 1');
-    res.json({ status: 'UP' });
-  });
-
-  app.get('/orders/:id', async (req, res) => {
-    const { rows } = await pool.query('select * from orders where id = $1', [req.params.id]);
-    logger.info({ orderId: req.params.id }, 'order fetched');
-    res.json(rows[0] ?? null);
-  });
-
-  const PORT = process.env.PORT || 3001;
-  app.listen(PORT, '0.0.0.0', () => logger.info({ port: PORT }, 'server started'));
+  // ... your routes ...
+  app.listen(PORT, '0.0.0.0');                            // reachable from Prometheus in Docker
 }
-
-main().catch((err) => {
-  logger.fatal({ err: err.message }, 'startup failed');   // shows up in Loki
-  process.exit(1);
-});
+main().catch(/* log 'startup failed' and exit(1) */);
 ```
 
 - Listen on **`0.0.0.0`** so Prometheus in Docker can reach a host-run app.
@@ -79,16 +57,10 @@ curl -s localhost:3001/metrics | grep -m3 http_requests_total
 
 ## 3. Secrets: vault-manager
 
-Copy [`templates/node/vault.js`](../templates/node/vault.js) (no packages; Node 18+ `fetch`). `app.js` above already calls it before requiring `db.js`.
+Copy [`code/node/vault.js`](../code/node/vault.js) (no packages; Node 18+ `fetch`). `app.js` above already calls it before requiring `db.js`.
 
 1. In the vault UI (http://localhost:5175), create `orders-service`, add `DB_USER` and `DB_PASSWORD` in the **DEV** tab, and generate a client credential.
-2. Put the three values in a git-ignored `.env`:
-
-   ```bash
-   VAULT_URL=http://localhost:8085
-   VAULT_CLIENT_ID=orders-service-dev-<hex>
-   VAULT_CLIENT_SECRET=<shown once>
-   ```
+2. Copy [`code/node/.env.example`](../code/node/.env.example) to `.env` (git-ignored) and fill in the client id and secret.
 
 3. Run with `node --env-file=.env app.js`.
 
@@ -96,7 +68,7 @@ If the vault is down, the credential is wrong or a key is missing, the app logs 
 
 ## 4. Database
 
-[`templates/node/db.js`](../templates/node/db.js) creates a `pg` pool: host, port and database from plain env vars, user and password from the vault. It sets `application_name`, so the app's sessions are easy to spot in PGaas's **Sessions** table:
+[`code/node/db.js`](../code/node/db.js) creates a `pg` pool: host, port and database from plain env vars, user and password from the vault. It sets `application_name`, so the app's sessions are easy to spot in PGaas's **Sessions** table:
 
 ```js
 const pool = new Pool({
@@ -111,19 +83,9 @@ const pool = new Pool({
 
 ## 5. Run it with Docker (recommended)
 
-Use [`templates/node/docker-compose.yml`](../templates/node/docker-compose.yml): app + Postgres, app labelled for log collection, joined to the monitoring network, and pointed at the vault on the host (`host.docker.internal:8085`). Keep `VAULT_CLIENT_ID` / `VAULT_CLIENT_SECRET` in the `.env` next to it. On a host with ufw, open port 8085 to Docker first: see [vault → App in Docker](vault.md#6-app-in-docker).
+Use [`code/node/docker-compose.yml`](../code/node/docker-compose.yml): app + Postgres, app labelled for log collection, joined to the monitoring network, and pointed at the vault on the host (`host.docker.internal:8085`). Keep `VAULT_CLIENT_ID` / `VAULT_CLIENT_SECRET` in the `.env` next to it. On a host with ufw, open port 8085 to Docker first: see [vault → App in Docker](vault.md#6-app-in-docker).
 
-A minimal `Dockerfile`:
-
-```dockerfile
-FROM node:22-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
-COPY . .
-EXPOSE 3001
-CMD ["node", "app.js"]
-```
+Copy [`code/node/Dockerfile`](../code/node/Dockerfile) and [`code/node/.env.example`](../code/node/.env.example) (as `.env`) into the project root too.
 
 ```bash
 docker compose up -d --build
@@ -154,7 +116,7 @@ curl -X POST http://localhost:9090/-/reload
 ## 7. PGaas: watch the app's database
 
 ```bash
-docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/templates/platform/db-readonly-role.sql
+docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/platform/db-readonly-role.sql
 ```
 
 Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas. Details: [PGaas](pgaas.md).

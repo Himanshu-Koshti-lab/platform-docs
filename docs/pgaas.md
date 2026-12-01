@@ -8,7 +8,7 @@ Works the same for Spring Boot and Node apps — PGaas talks to Postgres, not to
 
 ## 1. Create a read-only role in your database
 
-[`templates/platform/db-readonly-role.sql`](../templates/platform/db-readonly-role.sql):
+[`code/platform/db-readonly-role.sql`](../code/platform/db-readonly-role.sql):
 
 ```sql
 CREATE ROLE pgaas_reader LOGIN PASSWORD 'change-me';
@@ -24,17 +24,17 @@ Run it as the database owner:
 
 ```bash
 # Postgres in Docker
-docker exec -i orders-db psql -U orders -d orders < templates/platform/db-readonly-role.sql
+docker exec -i orders-db psql -U orders -d orders < code/platform/db-readonly-role.sql
 
 # Any other Postgres
-psql "postgres://orders@<host>:5435/orders" -f templates/platform/db-readonly-role.sql
+psql "postgres://orders@<host>:5435/orders" -f code/platform/db-readonly-role.sql
 ```
 
 `pg_monitor` is what makes the **Sessions** and **Recent ops** views complete; without it PGaas only sees its own sessions.
 
 ## 2. Register the server
 
-Edit `~/Work/PGaas/pgaas-servers.yml` (copy `pgaas-servers.example.yml` if it doesn't exist; the file is git-ignored because it holds passwords). Add an entry ([template](../templates/platform/pgaas-servers.yml)):
+Edit `~/Work/PGaas/pgaas-servers.yml` (copy `pgaas-servers.example.yml` if it doesn't exist; the file is git-ignored because it holds passwords). Add an entry ([code](../code/platform/pgaas-servers.yml)):
 
 ```yaml
 pgaas:

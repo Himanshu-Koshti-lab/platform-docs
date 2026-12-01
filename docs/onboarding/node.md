@@ -20,7 +20,7 @@ npm install express prom-client pino pg
 
 ## 2. Metrics and logs
 
-Copy [`code/node/monitoring.js`](../../code/node/monitoring.js) into your project. It exports:
+Copy [`code/monitoring/node/monitoring.js`](../../code/monitoring/node/monitoring.js) into your project. It exports:
 
 | Export | What |
 |---|---|
@@ -29,7 +29,7 @@ Copy [`code/node/monitoring.js`](../../code/node/monitoring.js) into your projec
 | `logger` | pino logger; stdout by default, or a file when `LOG_FILE` is set |
 | `register` | prom-client registry, for your own business metrics |
 
-Use [`code/node/app.js`](../../code/node/app.js) as the entry point. What matters in it is the order:
+Use [`code/app/node/app.js`](../../code/app/node/app.js) as the entry point. What matters in it is the order:
 
 ```js
 async function main() {
@@ -57,10 +57,10 @@ curl -s localhost:3001/metrics | grep -m3 http_requests_total
 
 ## 3. Secrets: vault-manager
 
-Copy [`code/node/vault.js`](../../code/node/vault.js) (no packages; Node 18+ `fetch`). `app.js` above already calls it before requiring `db.js`.
+Copy [`code/vault/node/vault.js`](../../code/vault/node/vault.js) (no packages; Node 18+ `fetch`). `app.js` above already calls it before requiring `db.js`.
 
 1. In the vault UI (http://localhost:5175), create `orders-service`, add `DB_USER` and `DB_PASSWORD` in the **DEV** tab, and generate a client credential.
-2. Copy [`code/node/.env.example`](../../code/node/.env.example) to `.env` (git-ignored) and fill in the client id and secret.
+2. Copy [`code/app/node/.env.example`](../../code/app/node/.env.example) to `.env` (git-ignored) and fill in the client id and secret.
 
 3. Run with `node --env-file=.env app.js`.
 
@@ -68,7 +68,7 @@ If the vault is down, the credential is wrong or a key is missing, the app logs 
 
 ## 4. Database
 
-[`code/node/db.js`](../../code/node/db.js) creates a `pg` pool: host, port and database from plain env vars, user and password from the vault. It sets `application_name`, so the app's sessions are easy to spot in PGaas's **Sessions** table:
+[`code/app/node/db.js`](../../code/app/node/db.js) creates a `pg` pool: host, port and database from plain env vars, user and password from the vault. It sets `application_name`, so the app's sessions are easy to spot in PGaas's **Sessions** table:
 
 ```js
 const pool = new Pool({
@@ -83,9 +83,9 @@ const pool = new Pool({
 
 ## 5. Run it with Docker (recommended)
 
-Use [`code/node/docker-compose.yml`](../../code/node/docker-compose.yml): app + Postgres, app labelled for log collection, joined to the monitoring network, and pointed at the vault on the host (`host.docker.internal:8085`). Keep `VAULT_CLIENT_ID` / `VAULT_CLIENT_SECRET` in the `.env` next to it. On a host with ufw, open port 8085 to Docker first: see [vault → App in Docker](../vault/README.md#5-app-in-docker).
+Use [`code/app/node/docker-compose.yml`](../../code/app/node/docker-compose.yml): app + Postgres, app labelled for log collection, joined to the monitoring network, and pointed at the vault on the host (`host.docker.internal:8085`). Keep `VAULT_CLIENT_ID` / `VAULT_CLIENT_SECRET` in the `.env` next to it. On a host with ufw, open port 8085 to Docker first: see [vault → App in Docker](../vault/README.md#5-app-in-docker).
 
-Copy [`code/node/Dockerfile`](../../code/node/Dockerfile) and [`code/node/.env.example`](../../code/node/.env.example) (as `.env`) into the project root too.
+Copy [`code/app/node/Dockerfile`](../../code/app/node/Dockerfile) and [`code/app/node/.env.example`](../../code/app/node/.env.example) (as `.env`) into the project root too.
 
 ```bash
 docker compose up -d --build
@@ -116,7 +116,7 @@ curl -X POST http://localhost:9090/-/reload
 ## 7. PGaas: watch the app's database
 
 ```bash
-docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/platform/db-readonly-role.sql
+docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/pgaas/db-readonly-role.sql
 ```
 
 Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas. Details: [PGaas](../pgaas/README.md).

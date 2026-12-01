@@ -2,7 +2,7 @@
 
 PGaas is a **read-only** console for PostgreSQL. Once your app's database is registered, you get its health, size, connection count, cache hit rate, sessions, settings, and every table with schema, sizes, scans and recent operations — without giving anyone write access.
 
-Start it first: [pgaas/setup.md](setup.md). Problems: [pgaas/troubleshooting.md](troubleshooting.md).
+Start it first: [pgaas/setup.md](setup.md). Problems: [pgaas/troubleshooting.md](troubleshooting.md). Code: [`code/pgaas/`](../../code/pgaas) (the read-only SQL role and the PGaas server entry).
 
 PGaas never writes: every pool is read-only at the JDBC and session level, and it only runs fixed queries. Still, give it a role that cannot write either.
 
@@ -10,7 +10,7 @@ Works the same for Spring Boot and Node apps — PGaas talks to Postgres, not to
 
 ## 1. Create a read-only role in your database
 
-[`code/platform/db-readonly-role.sql`](../../code/platform/db-readonly-role.sql):
+[`code/pgaas/db-readonly-role.sql`](../../code/pgaas/db-readonly-role.sql):
 
 ```sql
 CREATE ROLE pgaas_reader LOGIN PASSWORD 'change-me';
@@ -26,17 +26,17 @@ Run it as the database owner:
 
 ```bash
 # Postgres in Docker
-docker exec -i orders-db psql -U orders -d orders < code/platform/db-readonly-role.sql
+docker exec -i orders-db psql -U orders -d orders < code/pgaas/db-readonly-role.sql
 
 # Any other Postgres
-psql "postgres://orders@<host>:5435/orders" -f code/platform/db-readonly-role.sql
+psql "postgres://orders@<host>:5435/orders" -f code/pgaas/db-readonly-role.sql
 ```
 
 `pg_monitor` is what makes the **Sessions** and **Recent ops** views complete; without it PGaas only sees its own sessions.
 
 ## 2. Register the server
 
-Edit `~/Work/PGaas/pgaas-servers.yml` (copy `pgaas-servers.example.yml` if it doesn't exist; the file is git-ignored because it holds passwords). Add an entry ([code](../../code/platform/pgaas-servers.yml)):
+Edit `~/Work/PGaas/pgaas-servers.yml` (copy `pgaas-servers.example.yml` if it doesn't exist; the file is git-ignored because it holds passwords). Add an entry ([code](../../code/pgaas/pgaas-servers.yml)):
 
 ```yaml
 pgaas:

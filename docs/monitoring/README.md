@@ -2,7 +2,7 @@
 
 The full guides live in the monitoring-infrastructure repo — [onboarding](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/onboarding.md), [Java](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/java-application.md), [Node](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/node-application.md), [logs](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/logs.md). This page is the summary and the parts that interact with PGaas and RPaaS.
 
-Start it first: [monitoring/setup.md](setup.md). Problems: [monitoring/troubleshooting.md](troubleshooting.md). Dashboard queries: [queries.md](queries.md).
+Start it first: [monitoring/setup.md](setup.md). Problems: [monitoring/troubleshooting.md](troubleshooting.md). Dashboard queries: [queries.md](queries.md). Code: [`code/monitoring/`](../../code/monitoring) (the metrics/logging code and the Prometheus job).
 
 ## How data flows
 

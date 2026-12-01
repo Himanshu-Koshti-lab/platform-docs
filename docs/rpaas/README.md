@@ -2,13 +2,13 @@
 
 RPaaS gives every release of your app its own page — what's in it, when it ships, how to roll back, DEV/QA evidence — and raises the ServiceNow **RFC** for prod releases, with two approvers.
 
-Start it first: [rpaas/setup.md](setup.md). Problems: [rpaas/troubleshooting.md](troubleshooting.md).
+Start it first: [rpaas/setup.md](setup.md). Problems: [rpaas/troubleshooting.md](troubleshooting.md). Code: [`code/rpaas/`](../../code/rpaas) (the application file to import).
 
 Nothing in your app's code changes. You register the app once, then create a release for every version you ship.
 
 ## 1. Register the application
 
-Keep an application file in your project, e.g. `<your-project>/rpaas/orders-service.json`, from [`code/platform/rpaas-application.json`](../../code/platform/rpaas-application.json):
+Keep an application file in your project, e.g. `<your-project>/rpaas/orders-service.json`, from [`code/rpaas/rpaas-application.json`](../../code/rpaas/rpaas-application.json):
 
 ```json
 {

@@ -1,0 +1,10 @@
+<!-- Add inside <dependencies> in pom.xml, together with
+     code/monitoring/springboot/pom-dependencies.xml (actuator + Prometheus).
+     The vault loader needs no dependency. -->
+
+<!-- Postgres driver (HikariCP comes with spring-boot-starter-jdbc / -data-jpa) -->
+<dependency>
+    <groupId>org.postgresql</groupId>
+    <artifactId>postgresql</artifactId>
+    <scope>runtime</scope>
+</dependency>

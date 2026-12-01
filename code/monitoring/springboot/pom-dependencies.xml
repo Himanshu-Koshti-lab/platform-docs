@@ -1,4 +1,4 @@
-<!-- Add inside <dependencies> in pom.xml -->
+<!-- Add inside <dependencies> in pom.xml: what monitoring needs from a Spring Boot app -->
 
 <!-- Health and metrics endpoints (/actuator/health, /actuator/prometheus) -->
 <dependency>
@@ -10,12 +10,5 @@
 <dependency>
     <groupId>io.micrometer</groupId>
     <artifactId>micrometer-registry-prometheus</artifactId>
-    <scope>runtime</scope>
-</dependency>
-
-<!-- Postgres driver (HikariCP comes with spring-boot-starter-jdbc / -data-jpa) -->
-<dependency>
-    <groupId>org.postgresql</groupId>
-    <artifactId>postgresql</artifactId>
     <scope>runtime</scope>
 </dependency>

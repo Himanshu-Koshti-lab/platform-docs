@@ -1,0 +1,30 @@
+# Docs
+
+## Start here
+
+| | |
+|---|---|
+| [architecture.md](architecture.md) | What each platform does for your app, the port map, Docker vs host |
+| [getting-started.md](getting-started.md) | Clone and start the four platforms, in order |
+| [troubleshooting.md](troubleshooting.md) | App-level problems, and links to each platform's |
+
+## Onboard your project (all four platforms, end to end)
+
+| | |
+|---|---|
+| [onboarding/springboot.md](onboarding/springboot.md) | Spring Boot project |
+| [onboarding/node.md](onboarding/node.md) | Node.js (Express) project |
+| [onboarding/checklist.md](onboarding/checklist.md) | Checklist to copy into your ticket or PR |
+
+## Per platform
+
+Each folder has the guide (`README.md`), how to start the platform (`setup.md`) and its `troubleshooting.md`.
+
+| Platform | Guide | Setup | Troubleshooting | More |
+|---|---|---|---|---|
+| vault-manager: secrets | [vault/](vault/README.md) | [setup](vault/setup.md) | [troubleshooting](vault/troubleshooting.md) | |
+| monitoring-infrastructure: metrics, logs, dashboards | [monitoring/](monitoring/README.md) | [setup](monitoring/setup.md) | [troubleshooting](monitoring/troubleshooting.md) | [queries](monitoring/queries.md) |
+| PGaas: database console | [pgaas/](pgaas/README.md) | [setup](pgaas/setup.md) | [troubleshooting](pgaas/troubleshooting.md) | |
+| RPaaS: releases and RFCs | [rpaas/](rpaas/README.md) | [setup](rpaas/setup.md) | [troubleshooting](rpaas/troubleshooting.md) | |
+
+The code these guides use is in [`../code`](../code/README.md).

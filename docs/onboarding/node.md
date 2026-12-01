@@ -2,7 +2,7 @@
 
 End to end: secrets from vault-manager, metrics and logs into monitoring, the database into PGaas, and releases into RPaaS. The example app is **`orders-service`** (Express) on port **3001** with its own Postgres on **5435**. Replace these with your app's values.
 
-Before you start, the platforms (including vault-manager) must be running: see [Start the platforms](getting-started.md).
+Before you start, the platforms (including vault-manager) must be running: see [Start the platforms](../getting-started.md).
 
 ---
 
@@ -20,7 +20,7 @@ npm install express prom-client pino pg
 
 ## 2. Metrics and logs
 
-Copy [`code/node/monitoring.js`](../code/node/monitoring.js) into your project. It exports:
+Copy [`code/node/monitoring.js`](../../code/node/monitoring.js) into your project. It exports:
 
 | Export | What |
 |---|---|
@@ -29,7 +29,7 @@ Copy [`code/node/monitoring.js`](../code/node/monitoring.js) into your project. 
 | `logger` | pino logger; stdout by default, or a file when `LOG_FILE` is set |
 | `register` | prom-client registry, for your own business metrics |
 
-Use [`code/node/app.js`](../code/node/app.js) as the entry point. What matters in it is the order:
+Use [`code/node/app.js`](../../code/node/app.js) as the entry point. What matters in it is the order:
 
 ```js
 async function main() {
@@ -57,18 +57,18 @@ curl -s localhost:3001/metrics | grep -m3 http_requests_total
 
 ## 3. Secrets: vault-manager
 
-Copy [`code/node/vault.js`](../code/node/vault.js) (no packages; Node 18+ `fetch`). `app.js` above already calls it before requiring `db.js`.
+Copy [`code/node/vault.js`](../../code/node/vault.js) (no packages; Node 18+ `fetch`). `app.js` above already calls it before requiring `db.js`.
 
 1. In the vault UI (http://localhost:5175), create `orders-service`, add `DB_USER` and `DB_PASSWORD` in the **DEV** tab, and generate a client credential.
-2. Copy [`code/node/.env.example`](../code/node/.env.example) to `.env` (git-ignored) and fill in the client id and secret.
+2. Copy [`code/node/.env.example`](../../code/node/.env.example) to `.env` (git-ignored) and fill in the client id and secret.
 
 3. Run with `node --env-file=.env app.js`.
 
-If the vault is down, the credential is wrong or a key is missing, the app logs `startup failed` with the reason and exits. Full guide: [vault-manager](vault.md).
+If the vault is down, the credential is wrong or a key is missing, the app logs `startup failed` with the reason and exits. Full guide: [vault-manager](../vault/README.md).
 
 ## 4. Database
 
-[`code/node/db.js`](../code/node/db.js) creates a `pg` pool: host, port and database from plain env vars, user and password from the vault. It sets `application_name`, so the app's sessions are easy to spot in PGaas's **Sessions** table:
+[`code/node/db.js`](../../code/node/db.js) creates a `pg` pool: host, port and database from plain env vars, user and password from the vault. It sets `application_name`, so the app's sessions are easy to spot in PGaas's **Sessions** table:
 
 ```js
 const pool = new Pool({
@@ -83,15 +83,15 @@ const pool = new Pool({
 
 ## 5. Run it with Docker (recommended)
 
-Use [`code/node/docker-compose.yml`](../code/node/docker-compose.yml): app + Postgres, app labelled for log collection, joined to the monitoring network, and pointed at the vault on the host (`host.docker.internal:8085`). Keep `VAULT_CLIENT_ID` / `VAULT_CLIENT_SECRET` in the `.env` next to it. On a host with ufw, open port 8085 to Docker first: see [vault → App in Docker](vault.md#6-app-in-docker).
+Use [`code/node/docker-compose.yml`](../../code/node/docker-compose.yml): app + Postgres, app labelled for log collection, joined to the monitoring network, and pointed at the vault on the host (`host.docker.internal:8085`). Keep `VAULT_CLIENT_ID` / `VAULT_CLIENT_SECRET` in the `.env` next to it. On a host with ufw, open port 8085 to Docker first: see [vault → App in Docker](../vault/README.md#5-app-in-docker).
 
-Copy [`code/node/Dockerfile`](../code/node/Dockerfile) and [`code/node/.env.example`](../code/node/.env.example) (as `.env`) into the project root too.
+Copy [`code/node/Dockerfile`](../../code/node/Dockerfile) and [`code/node/.env.example`](../../code/node/.env.example) (as `.env`) into the project root too.
 
 ```bash
 docker compose up -d --build
 ```
 
-Running on the host instead? Set `LOG_FILE` and see [Monitoring → App on the host](monitoring.md#app-on-the-host):
+Running on the host instead? Set `LOG_FILE` and see [Monitoring → App on the host](../monitoring/README.md#app-on-the-host):
 
 ```bash
 LOG_FILE=~/Work/monitoring-infrastructure/app-logs/orders-service/app.log node --env-file=.env app.js
@@ -119,7 +119,7 @@ curl -X POST http://localhost:9090/-/reload
 docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/platform/db-readonly-role.sql
 ```
 
-Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas. Details: [PGaas](pgaas.md).
+Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas. Details: [PGaas](../pgaas/README.md).
 
 ## 8. RPaaS: register the app and its first release
 
@@ -128,7 +128,7 @@ cd ~/Work/RPaaS
 npm run db:import -- ~/Work/<your-project>/rpaas/orders-service.json
 ```
 
-Details: [RPaaS](rpaas.md).
+Details: [RPaaS](../rpaas/README.md).
 
 ## 9. Verify
 
@@ -141,15 +141,4 @@ Details: [RPaaS](rpaas.md).
 | Database | http://localhost:8090/?server=orders-service | Server **up**; Sessions show `application_name = orders-service` |
 | Release | http://localhost:5173/orders-service/release/v1.1.0 | Release page |
 
-## Useful Node metrics
-
-| Panel | PromQL |
-|---|---|
-| Requests/sec | `sum(rate(http_requests_total{job="orders-service"}[5m]))` |
-| p95 latency | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="orders-service"}[5m])))` |
-| 5xx/sec | `sum(rate(http_requests_total{job="orders-service",status=~"5.."}[5m]))` |
-| Event loop lag p99 | `nodejs_eventloop_lag_p99_seconds{job="orders-service"}` |
-| Heap used | `nodejs_heap_size_used_bytes{job="orders-service"}` |
-| Error logs/min (Loki) | `sum(count_over_time({container="orders-service"} \| json \| level="50" [1m]))` |
-
-pino writes numeric levels: `50` error, `40` warn, `30` info. Ready-made Grafana dashboard: **11159** (Node.js application).
+Useful PromQL and Loki queries for dashboards: [monitoring/queries.md](../monitoring/queries.md#nodejs).

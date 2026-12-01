@@ -1,4 +1,4 @@
-// Postgres pool. Require it only after the vault secrets are loaded (see vault.js / docs/vault.md).
+// Postgres pool. Require it only after the vault secrets are loaded (see vault.js / docs/vault/README.md).
 // DB_USER and DB_PASSWORD come from the vault; host, port and database are plain config.
 // application_name makes this app's sessions easy to find in PGaas (Info -> Sessions).
 const { Pool } = require('pg');

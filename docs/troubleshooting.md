@@ -6,8 +6,20 @@
 |---|---|
 | Spring Boot: `Port 8080 was already in use` | RPaaS's ServiceNow mock is on 8080. Set `server.port: 8081` |
 | Node app on 3000 conflicts | Grafana uses 3000. Use 3001 |
-| App Postgres won't start: port 5432 in use | RPaaS Postgres is on 5432 (PGaas demo on 5433). Publish yours on 5434 |
+| App Postgres won't start: port 5432 in use | RPaaS Postgres is on 5432, PGaas demo on 5433, vault-manager on 5434. Publish yours on 5435 |
 | `network monitoring-infrastructure_monitoring not found` | Start monitoring first: `~/Work/monitoring-infrastructure/monitoring.sh start` |
+
+## vault-manager
+
+| Problem | Fix |
+|---|---|
+| `Vault returned HTTP 401` | Wrong client id/secret, or credential disabled or revoked |
+| `Secrets missing in vault: [X]` | Key not in **this** environment's tab, or different case |
+| `HttpConnectTimeoutException` / `ETIMEDOUT` from a container | Host firewall: `sudo ufw allow from 172.16.0.0/12 to any port 8085 proto tcp` |
+| `Connection refused` from a container | `VAULT_URL` must be `http://host.docker.internal:8085`, not `localhost` |
+| Vault won't start: port 8080 in use | RPaaS's ServiceNow mock is on 8080: start the vault with `PORT=8085` |
+
+More in [vault-manager → Troubleshooting](vault.md#troubleshooting).
 
 ## Monitoring
 

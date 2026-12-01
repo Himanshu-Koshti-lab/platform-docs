@@ -8,9 +8,18 @@ Copy into your ticket or PR and tick as you go.
 ### Basics
 - [ ] App name (kebab-case): `________`
 - [ ] Stack: Spring Boot / Node.js
-- [ ] App port (not 3000, 3100, 4000, 5173, 5174, 8080, 8090, 9090, 9100, 12345): `____`
-- [ ] App Postgres published port (not 5432, 5433): `____`
+- [ ] App port (not 3000, 3100, 4000, 5173, 5174, 5175, 8080, 8085, 8090, 9090, 9100, 12345): `____`
+- [ ] App Postgres published port (not 5432, 5433, 5434): `____`
 - [ ] Runs in: Docker / host
+
+### vault-manager
+- [ ] Application `<app-name>` created in the vault UI
+- [ ] Secrets added per environment (passwords, keys; not URLs or other config)
+- [ ] One client credential per environment; client secret stored in a git-ignored `.env` / platform secret store
+- [ ] Spring: `VaultEnvironmentPostProcessor` copied and registered in `spring.factories` / Node: `vault.js` called before `db.js`
+- [ ] Docker on a ufw host: port 8085 allowed from `172.16.0.0/12`
+- [ ] App starts and the vault Audit log shows `SECRETS_READ` for its client id
+- [ ] Startup logs show key names only, never values
 
 ### Monitoring
 - [ ] Metrics library added (Micrometer Prometheus / prom-client)

@@ -7,11 +7,12 @@
 | Metrics | monitoring-infrastructure (Prometheus) | **Pulls** `GET /actuator/prometheus` (Spring) or `GET /metrics` (Node) every 15 s | Expose the endpoint and be reachable from Docker |
 | Logs | monitoring-infrastructure (Alloy → Loki) | Reads container stdout (label `monitoring.logs=true`) or files in `app-logs/<app>/*.log` | Log JSON lines to stdout or to that folder |
 | Dashboards | monitoring-infrastructure (Grafana) | Reads Prometheus and Loki | Nothing — import or build dashboards |
+| Secrets | vault-manager | Your app **calls** `GET/POST /api/v1/secrets` once at startup with its client id + secret | Load secrets before starting; fail fast if the vault is unreachable or a key is missing |
 | Database visibility | PGaas | Opens its **own read-only** JDBC pool to your Postgres | Provide a read-only role; nothing changes in app code |
 | Releases | RPaaS | Nothing at runtime — you register the app and its releases | Keep the app's metadata (owner, repo, environments) in an RPaaS application file |
 | Change approval | RPaaS → ServiceNow | RFC raised from the release page, only when the app has a `prod` environment | Upload DEV and QA evidence before raising the RFC |
 
-Your app never calls any of the platforms. Prometheus, Alloy and PGaas reach in; RPaaS is driven by people.
+The vault is the only platform your app calls, and only at startup. Prometheus, Alloy and PGaas reach in; RPaaS is driven by people.
 
 ## Port map (local)
 
@@ -24,9 +25,12 @@ Everything below is already taken when all three platforms run on one machine. *
 | 4000 | RPaaS API |
 | 5173 | RPaaS web (dev) |
 | 5174 | PGaas web (dev, only while running `npm run dev`) |
+| 5175 | vault-manager admin UI (moved from its default 5173, see [vault](vault.md#1-start-vault-manager-next-to-the-other-platforms)) |
 | 5432 | RPaaS Postgres |
 | 5433 | PGaas demo Postgres |
+| 5434 | vault-manager Postgres |
 | **8080** | **RPaaS local ServiceNow mock** — clashes with Spring Boot's default port |
+| 8085 | vault-manager API (moved from its default 8080) |
 | 8090 | PGaas |
 | 9090 | Prometheus |
 | 9100 | Node Exporter |
@@ -38,9 +42,9 @@ Recommended for your project (used in every example here):
 |---|---|
 | **8081** | Spring Boot app (`server.port: 8081`) |
 | **3001** | Node.js app |
-| **5434** | Your app's own Postgres (published from Docker) |
+| **5435** | Your app's own Postgres (published from Docker) |
 
-If you run a second app, keep going: 8082 / 3002 / 5435, and so on.
+If you run a second app, keep going: 8082 / 3002 / 5436, and so on.
 
 ## Docker networks
 
@@ -48,7 +52,7 @@ If you run a second app, keep going: 8082 / 3002 / 5435, and so on.
 |---|---|---|
 | `monitoring-infrastructure_monitoring` | `monitoring-infrastructure` compose | Prometheus, Loki, Alloy, Grafana — and **your app container**, so Prometheus can scrape it by name |
 
-PGaas runs on the host (not in Docker), so it reaches your database through the published port (`localhost:5434`). It does not need to join any network.
+PGaas runs on the host (not in Docker), so it reaches your database through the published port (`localhost:5435`). It does not need to join any network.
 
 ## Where the app runs: two modes
 

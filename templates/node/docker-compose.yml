@@ -1,5 +1,7 @@
 # Node.js app + its Postgres, wired into monitoring-infrastructure.
-# Start monitoring first (it creates the network), then: docker compose up -d --build
+# Start monitoring and vault-manager first, put VAULT_CLIENT_ID / VAULT_CLIENT_SECRET in a
+# git-ignored .env next to this file, then: docker compose up -d --build
+# POSTGRES_PASSWORD below must match the DB_PASSWORD stored in the vault for this environment.
 
 services:
   orders-service:
@@ -9,7 +11,14 @@ services:
       - "3001:3001"
     environment:
       PORT: "3001"
-      DATABASE_URL: postgres://orders:${DB_PASSWORD:-orders-dev-password}@orders-db:5432/orders
+      DB_HOST: orders-db                             # DB_USER / DB_PASSWORD come from the vault
+      DB_PORT: "5432"
+      DB_NAME: orders
+      VAULT_URL: http://host.docker.internal:8085
+      VAULT_CLIENT_ID: ${VAULT_CLIENT_ID}          # from the git-ignored .env next to this file
+      VAULT_CLIENT_SECRET: ${VAULT_CLIENT_SECRET}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"     # reach vault-manager on the host
     labels:
       monitoring.logs: "true"                # Alloy ships stdout to Loki
     depends_on:
@@ -28,7 +37,7 @@ services:
       POSTGRES_USER: orders
       POSTGRES_PASSWORD: ${DB_PASSWORD:-orders-dev-password}
     ports:
-      - "5434:5432"                          # PGaas connects to localhost:5434 (5432/5433 are taken)
+      - "5435:5432"                          # PGaas connects to localhost:5435 (5432/5433 are taken)
     volumes:
       - orders-db-data:/var/lib/postgresql/data
     healthcheck:

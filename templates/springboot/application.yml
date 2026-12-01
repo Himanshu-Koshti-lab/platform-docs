@@ -1,13 +1,21 @@
 # Spring Boot settings for running on PGaas + RPaaS + monitoring-infrastructure.
 # Replace orders-service / orders with your app's name and database.
 
+# --- Secrets -> vault-manager (needs VaultEnvironmentPostProcessor.java, see docs/vault.md) ---
+vault:
+  enabled: ${VAULT_ENABLED:true}             # false in tests / offline; then the defaults below apply
+  url: ${VAULT_URL:http://localhost:8085}
+  client-id: ${VAULT_CLIENT_ID}              # from a git-ignored .env; never commit it
+  client-secret: ${VAULT_CLIENT_SECRET}
+  keys: DB_USER,DB_PASSWORD                  # only the secrets this app needs
+
 spring:
   application:
     name: orders-service                     # Same name everywhere: Prometheus job, container, PGaas id, RPaaS id
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5434/orders}
-    username: ${DB_USER:orders}
-    password: ${DB_PASSWORD:orders-dev-password}
+    url: ${DB_URL:jdbc:postgresql://localhost:5435/orders}   # config, not a secret: keep it out of the vault
+    username: ${DB_USER:orders}                # from the vault when enabled
+    password: ${DB_PASSWORD:orders-dev-password}  # from the vault when enabled
     hikari:
       pool-name: orders-service-pool         # Label on hikaricp_* metrics
       maximum-pool-size: ${DB_POOL_MAX:10}

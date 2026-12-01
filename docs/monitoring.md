@@ -14,7 +14,7 @@ Prometheus **pulls** every 15 s. Alloy only collects containers labelled `monito
 
 ## App in Docker
 
-1. Join the network and add the label (both templates already do):
+1. Join the network and add the label (both compose files in `code/` already do):
 
    ```yaml
    services:
@@ -43,7 +43,7 @@ The monitoring stack must be started **before** your app, because it creates the
 
 ## App on the host
 
-1. Listen on `0.0.0.0` (both templates do).
+1. Listen on `0.0.0.0` (both `code/` samples do).
 2. Log JSON to `~/Work/monitoring-infrastructure/app-logs/orders-service/app.log` — the folder name becomes the `app` label.
    - Spring Boot: `logging.structured.format.file: ecs` and `logging.file.name: <that path>`
    - Node: `LOG_FILE=<that path> node app.js`

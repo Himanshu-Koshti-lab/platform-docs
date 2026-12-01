@@ -35,27 +35,21 @@ your app (orders-service)   Spring Boot :8081 / Node :3001
 5. [Onboarding checklist](docs/checklist.md) — copy into your ticket or PR
 6. [Troubleshooting](docs/troubleshooting.md)
 
-## Templates
+## Repository layout
 
-Copy-paste starting points, all using the example name `orders-service`:
+```
+platform-docs/
+├── docs/          guides: what to do, in what order, and why
+└── code/          the files those guides use; copy them into your project or the platform repos
+    ├── springboot/   Spring Boot app files (vault loader, application.yml, Dockerfile, compose, …)
+    ├── node/         Node.js app files (app.js, vault.js, monitoring.js, db.js, Dockerfile, compose, …)
+    └── platform/     one-off additions to the platform repos (Prometheus job, PGaas server, RPaaS app, SQL role)
+```
 
-| File | Use |
-|---|---|
-| [`templates/springboot/pom-dependencies.xml`](templates/springboot/pom-dependencies.xml) | Actuator, Micrometer Prometheus, Postgres driver |
-| [`templates/springboot/application.yml`](templates/springboot/application.yml) | Port, datasource, metrics, JSON logs |
-| [`templates/springboot/docker-compose.yml`](templates/springboot/docker-compose.yml) | App + its Postgres, wired into the monitoring network |
-| [`templates/springboot/VaultEnvironmentPostProcessor.java`](templates/springboot/VaultEnvironmentPostProcessor.java) | Loads vault secrets before the context starts (Boot 3.x and 4.x) |
-| [`templates/node/monitoring.js`](templates/node/monitoring.js) | prom-client metrics + pino JSON logs + Express middleware |
-| [`templates/node/vault.js`](templates/node/vault.js) | Loads vault secrets into `process.env` at startup |
-| [`templates/node/db.js`](templates/node/db.js) | `pg` pool; user and password from the vault |
-| [`templates/node/docker-compose.yml`](templates/node/docker-compose.yml) | App + its Postgres, wired into the monitoring network |
-| [`templates/platform/db-readonly-role.sql`](templates/platform/db-readonly-role.sql) | Read-only role so PGaas can watch your database |
-| [`templates/platform/pgaas-servers.yml`](templates/platform/pgaas-servers.yml) | Entry to add your database to PGaas |
-| [`templates/platform/prometheus-job.yml`](templates/platform/prometheus-job.yml) | Scrape job for your app |
-| [`templates/platform/rpaas-application.json`](templates/platform/rpaas-application.json) | Application file to import into RPaaS |
+[`code/README.md`](code/README.md) lists every file and where it goes.
 
 ## Conventions
 
 - **One name everywhere.** The app name (`orders-service`) is the Spring `spring.application.name` / Node `APP_NAME`, the container name, the Prometheus `job_name`, the log folder under `app-logs/`, the PGaas server `id`, the vault application and the RPaaS application `id`. That is what lets you jump from a release in RPaaS to its metrics, logs and database.
 - **Lowercase kebab-case** names (`orders-service`, `payment-worker`). RPaaS requires it for application IDs.
-- **Placeholders** look like `<this>`; replace them before using a template.
+- **Placeholders** look like `<this>`; replace them before using a file from `code/`.

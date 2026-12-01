@@ -1,0 +1,7 @@
+# Copy to src/test/resources/application-test.yml and activate it in tests with
+# @ActiveProfiles("test"). Tests then run without vault-manager.
+vault:
+  enabled: false
+
+DB_USER: orders
+DB_PASSWORD: orders-dev-password

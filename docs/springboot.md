@@ -8,7 +8,7 @@ Before you start, the platforms (including vault-manager) must be running: see [
 
 ## 1. Dependencies
 
-Add to `pom.xml` ([template](../templates/springboot/pom-dependencies.xml)):
+Add to `pom.xml` ([code](../code/springboot/pom-dependencies.xml)):
 
 ```xml
 <dependency>
@@ -37,7 +37,7 @@ runtimeOnly 'org.postgresql:postgresql'
 
 ## 2. `application.yml`
 
-Full file: [`templates/springboot/application.yml`](../templates/springboot/application.yml). The parts that matter:
+Full file: [`code/springboot/application.yml`](../code/springboot/application.yml). The parts that matter:
 
 ```yaml
 vault:                                   # step 3; read by VaultEnvironmentPostProcessor
@@ -91,30 +91,19 @@ curl -s localhost:8081/actuator/prometheus | grep -m3 http_server_requests
 
 ## 3. Secrets: vault-manager
 
-1. Copy [`templates/springboot/VaultEnvironmentPostProcessor.java`](../templates/springboot/VaultEnvironmentPostProcessor.java) into your project and fix its package. No new dependency: it uses the JDK HTTP client and Spring Boot's JSON parser. On Boot 3.x, swap the one import as its comment says.
-2. Register it in `src/main/resources/META-INF/spring.factories`:
-
-   ```properties
-   org.springframework.boot.EnvironmentPostProcessor=com.example.orders.vault.VaultEnvironmentPostProcessor
-   # Boot 3.x: org.springframework.boot.env.EnvironmentPostProcessor=...
-   ```
+1. Copy [`code/springboot/VaultEnvironmentPostProcessor.java`](../code/springboot/VaultEnvironmentPostProcessor.java) into your project and fix its package. No new dependency: it uses the JDK HTTP client and Spring Boot's JSON parser. On Boot 3.x, swap the one import as its comment says.
+2. Register it: copy [`code/springboot/spring.factories`](../code/springboot/spring.factories) to `src/main/resources/META-INF/spring.factories` and fix the package name in it.
 
 3. In the vault UI (http://localhost:5175), create `orders-service`, add `DB_USER` and `DB_PASSWORD` in the **DEV** tab, and generate a client credential.
-4. Put the three values in a git-ignored `.env`:
-
-   ```bash
-   VAULT_URL=http://localhost:8085
-   VAULT_CLIENT_ID=orders-service-dev-<hex>
-   VAULT_CLIENT_SECRET=<shown once>
-   ```
+4. Copy [`code/springboot/.env.example`](../code/springboot/.env.example) to `.env` (git-ignored) and fill in the client id and secret.
 
 5. Run: `set -a; . ./.env; set +a; ./mvnw spring-boot:run`.
 
-The vault's values become the highest-priority property source before the context starts, so `${DB_PASSWORD}` resolves from the vault with no other code change. If the vault is down, the credential is wrong or a key is missing, the app refuses to start and says why. For tests, set `vault.enabled: false`. Full guide: [vault-manager](vault.md).
+The vault's values become the highest-priority property source before the context starts, so `${DB_PASSWORD}` resolves from the vault with no other code change. If the vault is down, the credential is wrong or a key is missing, the app refuses to start and says why. For tests, copy [`code/springboot/application-test.yml`](../code/springboot/application-test.yml) to `src/test/resources/` and use `@ActiveProfiles("test")`. Full guide: [vault-manager](vault.md).
 
 ## 4. Run it with Docker (recommended)
 
-Use [`templates/springboot/docker-compose.yml`](../templates/springboot/docker-compose.yml). It starts your app and its Postgres, labels the app for log collection, joins the monitoring network, and points the app at the vault on the host:
+Use [`code/springboot/docker-compose.yml`](../code/springboot/docker-compose.yml). It starts your app and its Postgres, labels the app for log collection, joins the monitoring network, and points the app at the vault on the host:
 
 ```yaml
 services:
@@ -145,14 +134,7 @@ networks:
     name: monitoring-infrastructure_monitoring
 ```
 
-A minimal `Dockerfile` for the app:
-
-```dockerfile
-FROM eclipse-temurin:25-jre
-COPY target/*.jar /app/app.jar
-EXPOSE 8081
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
+Copy [`code/springboot/Dockerfile`](../code/springboot/Dockerfile) into the project root, then:
 
 ```bash
 ./mvnw clean package -DskipTests
@@ -165,7 +147,7 @@ Running on the host instead (`./mvnw spring-boot:run`)? See [Monitoring → App 
 
 ## 5. Monitoring: register the scrape job
 
-In `~/Work/monitoring-infrastructure/prometheus/prometheus.yml`, under `scrape_configs` ([template](../templates/platform/prometheus-job.yml)):
+In `~/Work/monitoring-infrastructure/prometheus/prometheus.yml`, under `scrape_configs` ([code](../code/platform/prometheus-job.yml)):
 
 ```yaml
   - job_name: orders-service
@@ -184,17 +166,17 @@ Logs need no step: Alloy picks up the labeled container within seconds. Verify a
 
 ## 6. PGaas: watch the app's database
 
-Create a read-only role in your database ([template](../templates/platform/db-readonly-role.sql)):
+Create a read-only role in your database ([code](../code/platform/db-readonly-role.sql)):
 
 ```bash
-docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/templates/platform/db-readonly-role.sql
+docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/platform/db-readonly-role.sql
 ```
 
 Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas. Details: [PGaas](pgaas.md).
 
 ## 7. RPaaS: register the app and its first release
 
-Fill in [`templates/platform/rpaas-application.json`](../templates/platform/rpaas-application.json) and import it:
+Fill in [`code/platform/rpaas-application.json`](../code/platform/rpaas-application.json) and import it:
 
 ```bash
 cd ~/Work/RPaaS

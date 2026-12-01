@@ -25,28 +25,34 @@ your app (orders-service)   Spring Boot :8081 / Node :3001
 1. [Architecture and port map](docs/architecture.md) — what runs where, and which ports your app must avoid
 2. [Start the platforms](docs/getting-started.md) — bring up all four locally
 3. Onboard your project, end to end:
-   - [Spring Boot project](docs/springboot.md)
-   - [Node.js project](docs/node.md)
-4. Per-platform details:
-   - [vault-manager: secrets for your app](docs/vault.md)
-   - [PGaas: watch your app's database](docs/pgaas.md)
-   - [RPaaS: releases, evidence and RFCs](docs/rpaas.md)
-   - [Monitoring: metrics, logs, dashboards](docs/monitoring.md)
-5. [Onboarding checklist](docs/checklist.md) — copy into your ticket or PR
+   - [Spring Boot project](docs/onboarding/springboot.md)
+   - [Node.js project](docs/onboarding/node.md)
+4. Per platform (each with its guide, `setup.md` and `troubleshooting.md`):
+   - [vault-manager: secrets for your app](docs/vault/README.md)
+   - [PGaas: watch your app's database](docs/pgaas/README.md)
+   - [RPaaS: releases, evidence and RFCs](docs/rpaas/README.md)
+   - [Monitoring: metrics, logs, dashboards](docs/monitoring/README.md)
+5. [Onboarding checklist](docs/onboarding/checklist.md) — copy into your ticket or PR
 6. [Troubleshooting](docs/troubleshooting.md)
 
 ## Repository layout
 
 ```
 platform-docs/
-├── docs/          guides: what to do, in what order, and why
-└── code/          the files those guides use; copy them into your project or the platform repos
-    ├── springboot/   Spring Boot app files (vault loader, application.yml, Dockerfile, compose, …)
-    ├── node/         Node.js app files (app.js, vault.js, monitoring.js, db.js, Dockerfile, compose, …)
-    └── platform/     one-off additions to the platform repos (Prometheus job, PGaas server, RPaaS app, SQL role)
+├── docs/                     guides: what to do, in what order, and why  (index: docs/README.md)
+│   ├── architecture.md  getting-started.md  troubleshooting.md
+│   ├── onboarding/           springboot.md  node.md  checklist.md   (all four platforms, end to end)
+│   ├── vault/                README.md  setup.md  troubleshooting.md
+│   ├── monitoring/           README.md  setup.md  troubleshooting.md  queries.md
+│   ├── pgaas/                README.md  setup.md  troubleshooting.md
+│   └── rpaas/                README.md  setup.md  troubleshooting.md
+└── code/                     the files those guides use; copy them into your project or the platform repos
+    ├── springboot/           Spring Boot app files (vault loader, application.yml, Dockerfile, compose, …)
+    ├── node/                 Node.js app files (app.js, vault.js, monitoring.js, db.js, Dockerfile, compose, …)
+    └── platform/             one-off additions to the platform repos (Prometheus job, PGaas server, RPaaS app, SQL role)
 ```
 
-[`code/README.md`](code/README.md) lists every file and where it goes.
+[`docs/README.md`](docs/README.md) indexes the guides; [`code/README.md`](code/README.md) lists every file and where it goes.
 
 ## Conventions
 

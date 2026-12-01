@@ -2,6 +2,8 @@
 
 The full guides live in the monitoring-infrastructure repo — [onboarding](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/onboarding.md), [Java](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/java-application.md), [Node](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/node-application.md), [logs](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure/blob/main/docs/logs.md). This page is the summary and the parts that interact with PGaas and RPaaS.
 
+Start it first: [monitoring/setup.md](setup.md). Problems: [monitoring/troubleshooting.md](troubleshooting.md). Dashboard queries: [queries.md](queries.md).
+
 ## How data flows
 
 ```
@@ -82,14 +84,14 @@ A useful per-app dashboard row:
 | Panel | Source |
 |---|---|
 | Up | `up{job="orders-service"}` |
-| Requests/sec, p95, 5xx | see [Spring Boot](springboot.md#useful-spring-boot-metrics) / [Node](node.md#useful-node-metrics) |
+| Requests/sec, p95, 5xx | see [Spring Boot](queries.md#spring-boot) / [Node](queries.md#nodejs) |
 | DB pool (Spring) | `hikaricp_connections_active`, `hikaricp_connections_pending` |
 | Error logs | Loki: `{container="orders-service"} \| json \| log_level="ERROR"` (pino: `level="50"`) |
 | Links | Text panel with the PGaas URL (`localhost:8090/?server=orders-service`) and the RPaaS application page |
 
 ## Releases and monitoring
 
-- Screenshot the dashboard after DEV and QA deploys: that's your RPaaS evidence ([RPaaS](rpaas.md#3-upload-evidence)).
+- Screenshot the dashboard after DEV and QA deploys: that's your RPaaS evidence ([RPaaS](../rpaas/README.md#3-upload-evidence)).
 - During the prod release window, keep the dashboard open on *Last 30 minutes* and compare against the previous release.
 - Tag metrics with the version so Grafana shows when it changed, and so it matches the RPaaS release:
   - Spring Boot: `management.metrics.tags.version: "@project.version@"` in `application.yml` (filtered by `spring-boot-starter-parent`).

@@ -17,7 +17,7 @@ Every file uses the example app **`orders-service`** (Spring Boot on 8081, Node 
 | [`docker-compose.yml`](springboot/docker-compose.yml) | project root | App + its Postgres, on the monitoring network, pointed at the vault |
 | [`.env.example`](springboot/.env.example) | project root, as `.env` (git-ignored) | Vault client id and secret, local DB password |
 
-Guide: [docs/springboot.md](../docs/springboot.md)
+Guide: [docs/springboot.md](../docs/onboarding/springboot.md)
 
 ## `node/`: copy into a Node.js (Express) project
 
@@ -31,7 +31,7 @@ Guide: [docs/springboot.md](../docs/springboot.md)
 | [`docker-compose.yml`](node/docker-compose.yml) | project root | App + its Postgres, on the monitoring network, pointed at the vault |
 | [`.env.example`](node/.env.example) | project root, as `.env` (git-ignored) | Vault client id and secret, DB host settings for host runs |
 
-Packages: `npm install express prom-client pino pg`. Guide: [docs/node.md](../docs/node.md)
+Packages: `npm install express prom-client pino pg`. Guide: [docs/node.md](../docs/onboarding/node.md)
 
 ## `platform/`: add to the platform repos (once per app)
 
@@ -42,7 +42,7 @@ Packages: `npm install express prom-client pino pg`. Guide: [docs/node.md](../do
 | [`pgaas-servers.yml`](platform/pgaas-servers.yml) | `PGaas/pgaas-servers.yml`, under `pgaas.servers` | restart PGaas |
 | [`rpaas-application.json`](platform/rpaas-application.json) | your project, e.g. `rpaas/orders-service.json` | `npm run db:import -- <file>` in RPaaS |
 
-The vault needs no file: the app and its secrets are created in the vault UI ([docs/vault.md](../docs/vault.md#2-put-your-apps-secrets-in-the-vault)).
+The vault needs no file: the app and its secrets are created in the vault UI ([docs/vault.md](../docs/vault/README.md#1-put-your-apps-secrets-in-the-vault)).
 
 ## Never commit
 

@@ -25,7 +25,7 @@ Everything below is already taken when all three platforms run on one machine. *
 | 4000 | RPaaS API |
 | 5173 | RPaaS web (dev) |
 | 5174 | PGaas web (dev, only while running `npm run dev`) |
-| 5175 | vault-manager admin UI (moved from its default 5173, see [vault](vault.md#1-start-vault-manager-next-to-the-other-platforms)) |
+| 5175 | vault-manager admin UI (moved from its default 5173, see [vault](vault/setup.md)) |
 | 5432 | RPaaS Postgres |
 | 5433 | PGaas demo Postgres |
 | 5434 | vault-manager Postgres |

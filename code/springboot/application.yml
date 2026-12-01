@@ -1,7 +1,7 @@
 # Spring Boot settings for running on PGaas + RPaaS + monitoring-infrastructure.
 # Replace orders-service / orders with your app's name and database.
 
-# --- Secrets -> vault-manager (needs VaultEnvironmentPostProcessor.java, see docs/vault.md) ---
+# --- Secrets -> vault-manager (needs VaultEnvironmentPostProcessor.java, see docs/vault/README.md) ---
 vault:
   enabled: ${VAULT_ENABLED:true}             # false in tests / offline; then the defaults below apply
   url: ${VAULT_URL:http://localhost:8085}

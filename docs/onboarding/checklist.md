@@ -34,6 +34,8 @@ Copy into your ticket or PR and tick as you go.
 - [ ] Dashboard imported (4701/12900 or 11159) or own dashboard saved to `grafana/dashboards/`
 
 ### PGaas
+- [ ] PGaas viewer login for each team member (admin adds them under **Users**)
+- [ ] Own Postgres: steps below / Managed database: created by a PGaas admin, login and password stored in the vault
 - [ ] Read-only role `pgaas_reader` created with `pg_monitor`
 - [ ] Entry added to `PGaas/pgaas-servers.yml` with `id: <app-name>`
 - [ ] PGaas restarted; server card shows **up**

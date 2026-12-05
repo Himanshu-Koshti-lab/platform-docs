@@ -172,7 +172,7 @@ Create a read-only role in your database ([code](../../code/pgaas/db-readonly-ro
 docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/pgaas/db-readonly-role.sql
 ```
 
-Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas. Details: [PGaas](../pgaas/README.md).
+Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas, then sign in with your PGaas login (ask the PGaas admin for a viewer login). If a PGaas admin created the database for you under **Managed databases**, skip the role and the yml entry. Details: [PGaas](../pgaas/README.md).
 
 ## 7. RPaaS: register the app and its first release
 

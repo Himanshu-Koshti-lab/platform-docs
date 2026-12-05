@@ -8,6 +8,15 @@ PGaas never writes: every pool is read-only at the JDBC and session level, and i
 
 Works the same for Spring Boot and Node apps — PGaas talks to Postgres, not to your app.
 
+**You need a PGaas login.** Since 0.9.0 every page and API call except the login page needs a signed-in user. Ask the PGaas admin for a **viewer** login (admins add them under **Users**, see [setup](setup.md#logins-for-your-team)).
+
+**Two ways in:**
+
+| Your app's database | Do |
+|---|---|
+| You run it yourself (the `orders-db` container in `code/`) | [§1](#1-create-a-read-only-role-in-your-database) and [§2](#2-register-the-server) below |
+| PGaas creates it for you (**Managed databases**) | [§4](#4-or-let-pgaas-create-the-database) |
+
 ## 1. Create a read-only role in your database
 
 [`code/pgaas/db-readonly-role.sql`](../../code/pgaas/db-readonly-role.sql):
@@ -49,7 +58,7 @@ pgaas:
 
 - `id` is used in URLs (`?server=orders-service`); use the app name.
 - `url` is from PGaas's point of view. PGaas runs on the host, so a Postgres in Docker is `localhost:<published port>`.
-- Restart PGaas (`Ctrl+C`, then `./mvnw spring-boot:run` in `PGaas/backend`) to load the file.
+- Restart PGaas (`Ctrl+C`, then `./mvnw spring-boot:run` in `PGaas/backend`) to load the file. `PGAAS_ADMIN_PASSWORD` isn't needed again once the first admin exists.
 
 ## 3. Use it
 
@@ -61,12 +70,39 @@ pgaas:
 
 The view is in the URL, so you can link it from a ticket or from the RPaaS release notes.
 
-API, for scripts:
+API, for scripts. The API needs a session: get the CSRF cookie, sign in with it, then reuse the cookie jar:
 
 ```bash
-curl -s 'localhost:8090/api/status?server=orders-service&db=orders'
-curl -s 'localhost:8090/api/tables?server=orders-service&db=orders'
+jar=$(mktemp)
+curl -s -c "$jar" localhost:8090/api/auth/csrf > /dev/null
+xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$jar")
+curl -s -b "$jar" -c "$jar" -H "X-XSRF-TOKEN: $xsrf" -H 'Content-Type: application/json' \
+  -d '{"username":"<you>","password":"<your password>"}' localhost:8090/api/auth/login > /dev/null
+
+curl -s -b "$jar" 'localhost:8090/api/status?server=orders-service&db=orders'
+curl -s -b "$jar" 'localhost:8090/api/tables?server=orders-service&db=orders'
+rm -f "$jar"
 ```
+
+Without a session the API answers `401`. Only `/actuator/health` and its probes are open, so a plain `curl localhost:8090/actuator/health` still works for health checks.
+
+## 4. Or let PGaas create the database
+
+If PGaas runs with provisioning on (it is on in kind, off in the local `docker compose` setup), a PGaas **admin** can create the app's database instead of you running one:
+
+1. **Managed databases** in the top bar → app name `orders-service`, environment `dev`.
+2. PGaas creates a database and an owner login named `<app>-<env>-<admin>-db`, for example `orders-service-dev-alice-db`. Asking again for the same app and environment returns the same database.
+3. The list shows its connection details: endpoint, login, password and a JDBC URL (plus a "from your laptop" address in kind, opened by `make db-port-forward` in `PGaas/`).
+
+Then wire it into the app the usual way:
+
+| Value | Where it goes |
+|---|---|
+| Endpoint / JDBC URL, database name | Plain config: `DB_URL` (Spring) or `DB_HOST`/`DB_PORT`/`DB_NAME` (Node) |
+| Login | `DB_USER` in the vault |
+| Password | `DB_PASSWORD` in the vault ([vault guide](../vault/README.md#1-put-your-apps-secrets-in-the-vault)). Don't paste it into `.env` or a ticket |
+
+Managed databases live on a Postgres that PGaas already watches (in kind), and PGaas grants its reader login `CONNECT` on each new one, so it shows up on the dashboard without §1 or §2. Viewers can't create databases: app teams will get theirs through a registry file in the PGaas repo, which isn't released yet. Until then, ask a PGaas admin.
 
 ## What to watch
 

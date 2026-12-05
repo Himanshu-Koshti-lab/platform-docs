@@ -172,7 +172,9 @@ Create a read-only role in your database ([code](../../code/pgaas/db-readonly-ro
 docker exec -i orders-db psql -U orders -d orders < ~/Work/platform-docs/code/pgaas/db-readonly-role.sql
 ```
 
-Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas, then sign in with your PGaas login (ask the PGaas admin for a viewer login). If a PGaas admin created the database for you under **Managed databases**, skip the role and the yml entry. Details: [PGaas](../pgaas/README.md).
+Add the server to `~/Work/PGaas/pgaas-servers.yml` and restart PGaas, then sign in with your PGaas login (ask the PGaas admin for a viewer login). Details: [PGaas](../pgaas/README.md).
+
+**Running the app in kind instead?** Don't run your own Postgres there: add the app to PGaas's registry and deploy pgaas-agent next to it. It writes the database login to the Secret `orders-service-db`, which the app reads with `envFrom` (`SPRING_DATASOURCE_*`, so no datasource config is needed). Skip the role, the yml entry and the vault's `DB_USER`/`DB_PASSWORD`. Steps: [PGaas §4](../pgaas/README.md#4-get-a-database-from-the-registry-kubernetes).
 
 ## 7. RPaaS: register the app and its first release
 

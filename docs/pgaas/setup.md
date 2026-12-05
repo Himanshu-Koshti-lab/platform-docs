@@ -1,6 +1,10 @@
 # Start PGaas
 
-Needs PGaas **0.9.0** or newer (the version with logins).
+These guides follow PGaas **0.13.0** (logins since 0.9.0, the registry since 0.10.0, encrypted passwords since 0.13.0). Pull `main` or check out the tag:
+
+```bash
+cd ~/Work/PGaas && git checkout v0.13.0
+```
 
 ```bash
 cd ~/Work/PGaas
@@ -14,6 +18,11 @@ Open http://localhost:8090 and sign in as `admin` with that password.
 * **`PGAAS_ADMIN_PASSWORD` is needed on the first start only.** It creates the first admin login; PGaas
   refuses to start without it while there are no logins. Later starts ignore it. Change the password by
   clicking your name at the top right.
+* **Dev quick login** (0.13.0, development only): start with `PGAAS_DEV_QUICK_LOGIN=true` as well, and the
+  login page lists `admin` with its password; a tap signs in. It disappears once that password is changed.
+  Never turn it on where others can reach PGaas.
+* **Upgrading from 0.9.0–0.12.0** needs only the new build: PGaas adds its new tables on start. Scripts that
+  signed in with a plain password must switch to [`pgaas-login.sh`](README.md#3-use-it).
 * **Postgres volume from before 0.9.0?** It has no metadata database (logins and sessions live there).
   Add it without losing data:
 
@@ -32,10 +41,11 @@ add a login per person:
 | Role | Gets |
 |---|---|
 | **viewer** | Every dashboard: servers, databases, Info, Tables. Give this to app teams |
-| **admin** | Also Users, **Managed databases**, and `/actuator/metrics` |
+| **admin** | Also Users, **Managed databases** (create, wipe, delete), **Registry** (app tokens), and `/actuator/metrics` |
 
 Passwords are at least 12 characters. Five wrong tries lock a login for 15 minutes; an admin's password
-reset unlocks it at once.
+reset unlocks it at once. The browser encrypts every password before sending it, so it never shows up in
+DevTools, proxies or access logs.
 
 ## Stop
 
@@ -43,16 +53,23 @@ reset unlocks it at once.
 
 ## In kind instead
 
-PGaas can also run in the local kind cluster, with managed-database provisioning turned on:
+PGaas can also run in the local kind cluster, with managed databases and the registry turned on. This is
+the setup apps in kind get their databases from ([registry and pgaas-agent](README.md#4-get-a-database-from-the-registry-kubernetes)):
 
 ```bash
 cd ~/Work/PGaas
-make deploy          # build, load into kind, apply deploy/
+make deploy          # build, load into kind, apply deploy/ (2 replicas)
 make port-forward    # http://localhost:8102
 make admin-password  # the first admin's password (login "admin")
+make agent-image     # pgaas-agent:0.13.0 for apps to deploy next to them
+make db-port-forward # the cluster's Postgres on localhost:15432, for psql or host runs
 ```
 
-In kind PGaas can't reach `localhost:5435` on your laptop, so the guides here assume PGaas runs on the
-host. See the [PGaas README](https://github.com/Himanshu-Koshti-lab/PGaas#kubernetes-kind) for the rest.
+In kind PGaas reads the registry from `registry/databases.json` on GitHub `main`, so an entry counts only
+once its pull request is merged. Dev quick login there:
+`kubectl -n pgaas set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=true` (undo with `PGAAS_DEV_QUICK_LOGIN-`).
+
+In kind PGaas can't reach `localhost:5435` on your laptop, so §1–§2 of the guide (watching your own
+Postgres) assume PGaas runs on the host. See the [PGaas README](https://github.com/Himanshu-Koshti-lab/PGaas#kubernetes-kind) for the rest.
 
 Next: [add your app's database](README.md).

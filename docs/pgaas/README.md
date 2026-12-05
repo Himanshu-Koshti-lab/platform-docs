@@ -1,21 +1,27 @@
-# PGaas: watch your app's database
+# PGaas: your app's database
 
-PGaas is a **read-only** console for PostgreSQL. Once your app's database is registered, you get its health, size, connection count, cache hit rate, sessions, settings, and every table with schema, sizes, scans and recent operations — without giving anyone write access.
+PGaas does two things for your app:
 
-Start it first: [pgaas/setup.md](setup.md). Problems: [pgaas/troubleshooting.md](troubleshooting.md). Code: [`code/pgaas/`](../../code/pgaas) (the read-only SQL role and the PGaas server entry).
+* **Watch** a PostgreSQL database, read-only: health, size, connection count, cache hit rate, sessions, settings, and every table with schema, sizes, scans and recent operations, without giving anyone write access.
+* **Hand out** a database (since 0.10.0): your app is listed in PGaas's registry file, and PGaas creates its database and delivers the credentials. In Kubernetes, [pgaas-agent](#4-get-a-database-from-the-registry-kubernetes) turns them into a Secret, so your app needs no code for it.
 
-PGaas never writes: every pool is read-only at the JDBC and session level, and it only runs fixed queries. Still, give it a role that cannot write either.
+These guides follow PGaas **0.13.0**. Start it first: [pgaas/setup.md](setup.md). Problems: [pgaas/troubleshooting.md](troubleshooting.md). Code: [`code/pgaas/`](../../code/pgaas) (the read-only SQL role, the server entry, a registry entry, the pgaas-agent manifest and a login script).
+
+The dashboards never write: every monitoring pool is read-only at the JDBC and session level, and runs only fixed queries. Still, give PGaas a role that cannot write either.
 
 Works the same for Spring Boot and Node apps — PGaas talks to Postgres, not to your app.
 
-**You need a PGaas login.** Since 0.9.0 every page and API call except the login page needs a signed-in user. Ask the PGaas admin for a **viewer** login (admins add them under **Users**, see [setup](setup.md#logins-for-your-team)).
+**You need a PGaas login.** Every page and API call except the login page needs a signed-in user. Ask the PGaas admin for a **viewer** login (admins add them under **Users**, see [setup](setup.md#logins-for-your-team)). Since 0.13.0 passwords travel encrypted, so scripts sign in with [`pgaas-login.sh`](#3-use-it), not a plain `curl`.
 
-**Two ways in:**
+**Three ways in:**
 
 | Your app's database | Do |
 |---|---|
-| You run it yourself (the `orders-db` container in `code/`) | [§1](#1-create-a-read-only-role-in-your-database) and [§2](#2-register-the-server) below |
-| PGaas creates it for you (**Managed databases**) | [§4](#4-or-let-pgaas-create-the-database) |
+| You run it yourself (the `orders-db` container in `code/`, app in Docker on your laptop) | [§1](#1-create-a-read-only-role-in-your-database) and [§2](#2-register-the-server) below |
+| App in Kubernetes (kind): PGaas creates it, pgaas-agent delivers it | [§4](#4-get-a-database-from-the-registry-kubernetes). **The way for new apps in kind** |
+| A PGaas admin creates it for you by hand (**Managed databases**) | [§5](#5-or-ask-an-admin-to-create-one) |
+
+Databases from §4 and §5 show up on the dashboard by themselves: no read-only role, no server entry.
 
 ## 1. Create a read-only role in your database
 
@@ -70,29 +76,85 @@ pgaas:
 
 The view is in the URL, so you can link it from a ticket or from the RPaaS release notes.
 
-API, for scripts. The API needs a session: get the CSRF cookie, sign in with it, then reuse the cookie jar:
+API, for scripts. The API needs a session, and since 0.13.0 PGaas refuses plain passwords (`400 plaintext_password`): the password is encrypted with a key and a single-use nonce from `GET /api/auth/challenge`, as the web UI does. [`code/pgaas/pgaas-login.sh`](../../code/pgaas/pgaas-login.sh) does that with `curl`, `jq` and `openssl`, and leaves the session in a cookie jar:
 
 ```bash
 jar=$(mktemp)
-curl -s -c "$jar" localhost:8090/api/auth/csrf > /dev/null
-xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$jar")
-curl -s -b "$jar" -c "$jar" -H "X-XSRF-TOKEN: $xsrf" -H 'Content-Type: application/json' \
-  -d '{"username":"<you>","password":"<your password>"}' localhost:8090/api/auth/login > /dev/null
+PGAAS=http://localhost:8090 PGAAS_USER=<you> ~/Work/platform-docs/code/pgaas/pgaas-login.sh "$jar"   # asks for the password
 
 curl -s -b "$jar" 'localhost:8090/api/status?server=orders-service&db=orders'
 curl -s -b "$jar" 'localhost:8090/api/tables?server=orders-service&db=orders'
 rm -f "$jar"
 ```
 
-Without a session the API answers `401`. Only `/actuator/health` and its probes are open, so a plain `curl localhost:8090/actuator/health` still works for health checks.
+The password comes from the terminal or `PGAAS_PASSWORD`, never from the command line. `GET` calls need only the cookie; a `POST`/`PUT`/`DELETE` also sends the `XSRF-TOKEN` cookie's value as `X-XSRF-TOKEN`. Without a session the API answers `401`. Only `/actuator/health` and its probes are open, so a plain `curl localhost:8090/actuator/health` still works for health checks.
 
-## 4. Or let PGaas create the database
+## 4. Get a database from the registry (Kubernetes)
 
-If PGaas runs with provisioning on (it is on in kind, off in the local `docker compose` setup), a PGaas **admin** can create the app's database instead of you running one:
+For an app that runs in the kind cluster next to PGaas. Nobody clicks "create": your app is listed in the PGaas repo, and [pgaas-agent](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/agent/README.md) runs beside it, asks PGaas for the database, checks the signed delivery and writes the credentials to a Secret. Your app reads that Secret as environment variables; its code does not change. TaskManager, RPaaS, Vault Manager and Red Skull get their databases this way.
+
+```
+pgaas-agent ──POST /api/v1/databases/orders-service/dev (app token)──▶ PGaas
+pgaas-agent ◀── signed credentials, sent only to the url in the registry ── PGaas
+pgaas-agent ──writes──▶ Secret orders-service-db
+your app pods ◀── envFrom: orders-service-db   (they wait until it exists, then start)
+```
+
+1. **Registry entry, by pull request to PGaas.** Add your line to `registry/databases.json` ([code](../../code/pgaas/registry-entry.json)). The `url` is the agent's Service:
+
+   ```json
+   {"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.orders-service.svc.cluster.local:8080"}
+   ```
+
+   `app` is lowercase words joined by `-` (up to 30 characters), `env` one of `dev`, `qa`, `stage`, `prod`. One entry per app and environment. PGaas reads `main` every 2 minutes (or at once with **sync now** on its Registry screen). The entry is the access list: PGaas sends credentials only to this `url`.
+
+2. **App token.** After the merge, a PGaas admin opens **Registry** and clicks **issue token**. It is shown once. Store it in your namespace without echoing it:
+
+   ```bash
+   kubectl create namespace orders-service
+   read -rsp 'PGaas app token: ' t; echo
+   kubectl -n orders-service create secret generic orders-service-pgaas-token --from-literal=PGAAS_TOKEN="$t"; unset t
+   ```
+
+3. **Deploy the agent.** Copy [`code/pgaas/pgaas-agent.yaml`](../../code/pgaas/pgaas-agent.yaml) into your `deploy/` folder: a ServiceAccount whose Role may write only your Secret, a Service, and the agent Deployment. Change `orders-service` to your app, and `PGAAS_ENV` if it isn't `dev`. Build the image once with `make agent-image` in `~/Work/PGaas`, then `kubectl apply -f deploy/`.
+
+4. **Point your app at the Secret** `orders-service-db`:
+
+   ```yaml
+   containers:
+     - name: app
+       envFrom:
+         - secretRef: {name: orders-service-db}
+   ```
+
+   | Keys in the Secret | For |
+   |---|---|
+   | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Spring Boot: picked up with no config (keep the PostgreSQL driver in the `pom.xml`) |
+   | `DATABASE_URL` | Node.js and most other stacks: `new Pool({ connectionString: process.env.DATABASE_URL })` |
+   | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | `psql` and other libpq clients; `pg` reads these by itself too |
+
+   Your app uses other variable names? Map single keys with `secretKeyRef` instead of `envFrom`, as Vault Manager does (`VAULT_DB_URL` from `SPRING_DATASOURCE_URL`).
+
+The database is `<app>-<env>-host-request-db` (here `orders-service-dev-host-request-db`), and its owner login has the same name. In this path the database password lives in the Secret, not in the vault: don't copy it into vault-manager or `.env`. Check progress with `kubectl -n orders-service logs deploy/orders-service-pgaas-agent` or the Registry screen in PGaas (database **Ready**, delivery **Delivered**).
+
+**From your laptop**, for `psql` or running the app on the host against the same database: `make db-port-forward` in `~/Work/PGaas` opens the cluster's Postgres on `localhost:15432`, and the Secret has the login:
+
+```bash
+kubectl -n orders-service get secret orders-service-db -o jsonpath='{.data.PGPASSWORD}' | base64 -d
+psql "postgresql://orders-service-dev-host-request-db@localhost:15432/orders-service-dev-host-request-db"
+```
+
+Removing your registry entry stops new requests and deliveries; it does not drop the database. To empty it or drop it, ask a PGaas admin to **wipe** (keeps database, login and password) or **delete** it (the next request creates a new, empty database; restart your app then). Neither can be undone.
+
+No agent, or not in Kubernetes? The app can call the API and receive the signed POST itself: see the [registry guide](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/registry/README.md), with signature checks for Spring Boot and Node.js. The whole flow with diagrams, failures and retries: [database-setup.md](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/docs/database-setup.md).
+
+## 5. Or ask an admin to create one
+
+With provisioning on (it is on in kind, off in the local `docker compose` setup), a PGaas **admin** can create a database by hand, for example for a quick experiment:
 
 1. **Managed databases** in the top bar → app name `orders-service`, environment `dev`.
 2. PGaas creates a database and an owner login named `<app>-<env>-<admin>-db`, for example `orders-service-dev-alice-db`. Asking again for the same app and environment returns the same database.
-3. The list shows its connection details: endpoint, login, password and a JDBC URL (plus a "from your laptop" address in kind, opened by `make db-port-forward` in `PGaas/`).
+3. The list shows its connection details: endpoint, login, password and a JDBC URL (plus a "from your laptop" address, `localhost:15432`, opened by `make db-port-forward` in `PGaas/`).
 
 Then wire it into the app the usual way:
 
@@ -102,7 +164,7 @@ Then wire it into the app the usual way:
 | Login | `DB_USER` in the vault |
 | Password | `DB_PASSWORD` in the vault ([vault guide](../vault/README.md#1-put-your-apps-secrets-in-the-vault)). Don't paste it into `.env` or a ticket |
 
-Managed databases live on a Postgres that PGaas already watches (in kind), and PGaas grants its reader login `CONNECT` on each new one, so it shows up on the dashboard without §1 or §2. Viewers can't create databases: app teams will get theirs through a registry file in the PGaas repo, which isn't released yet. Until then, ask a PGaas admin.
+Viewers can't create databases; for an app that keeps running, use the registry (§4). Admins can also **wipe** or **delete** a managed database from the same list; both ask you to type its name.
 
 ## What to watch
 

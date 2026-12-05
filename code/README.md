@@ -7,7 +7,7 @@ code/
 ├── app/          all four platforms wired together (start here)   ↔ docs/onboarding/
 ├── vault/        vault-manager                                     ↔ docs/vault/
 ├── monitoring/   metrics, logs, Prometheus                         ↔ docs/monitoring/
-├── pgaas/        database console                                  ↔ docs/pgaas/
+├── pgaas/        database console, registry, pgaas-agent           ↔ docs/pgaas/
 └── rpaas/        releases                                          ↔ docs/rpaas/
 ```
 
@@ -54,6 +54,9 @@ All into the project root. Packages: `npm install express prom-client pino pg`.
 | [`monitoring/prometheus-job.yml`](monitoring/prometheus-job.yml) | `monitoring-infrastructure/prometheus/prometheus.yml`, under `scrape_configs` | `curl -X POST localhost:9090/-/reload` |
 | [`pgaas/db-readonly-role.sql`](pgaas/db-readonly-role.sql) | run in your app's database, as its owner | |
 | [`pgaas/pgaas-servers.yml`](pgaas/pgaas-servers.yml) | `PGaas/pgaas-servers.yml`, under `pgaas.servers` | restart PGaas |
+| [`pgaas/registry-entry.json`](pgaas/registry-entry.json) | `PGaas/registry/databases.json`, by pull request (app in kind) | a PGaas admin issues the app token |
+| [`pgaas/pgaas-agent.yaml`](pgaas/pgaas-agent.yaml) | your app's `deploy/` folder (app in kind) | `kubectl apply`; the app reads Secret `<app>-db` |
+| [`pgaas/pgaas-login.sh`](pgaas/pgaas-login.sh) | run it: signs a script in to PGaas 0.13.0+ (encrypted password) | `curl -b <jar>` the API |
 | [`rpaas/rpaas-application.json`](rpaas/rpaas-application.json) | your project, e.g. `rpaas/orders-service.json` | `npm run db:import -- <file>` in RPaaS |
 
 The vault needs no platform-side file: the app and its secrets are created in the vault UI ([docs/vault/README.md](../docs/vault/README.md#1-put-your-apps-secrets-in-the-vault)).

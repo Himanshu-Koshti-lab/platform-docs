@@ -5,7 +5,7 @@ How to run any **Spring Boot** or **Node.js** project on top of four in-house pl
 | Platform | What it gives your app | Repo |
 |---|---|---|
 | **vault-manager** | Secrets per app and environment (dev/qa/prod), loaded once at startup with a client id + secret; encrypted at rest, audited | [vault-manager](https://github.com/Himanshu-Koshti-lab/vault-manager) |
-| **PGaas** | A read-only console for your app's PostgreSQL: health, size, connection pools, sessions, tables, recent operations | [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) |
+| **PGaas** | A read-only console for your app's PostgreSQL (health, size, connection pools, sessions, tables, recent operations), and in kind a database for your app from its registry, delivered by pgaas-agent | [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) |
 | **RPaaS** | A release page per version, DEV/QA evidence, and the ServiceNow RFC (with two approvers) for prod releases | [RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) |
 | **monitoring-infrastructure** | Metrics (Prometheus), logs (Loki via Alloy) and dashboards (Grafana) | [monitoring-infrastructure](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure) |
 
@@ -29,7 +29,7 @@ your app (orders-service)   Spring Boot :8081 / Node :3001
    - [Node.js project](docs/onboarding/node.md)
 4. Per platform (each with its guide, `setup.md` and `troubleshooting.md`):
    - [vault-manager: secrets for your app](docs/vault/README.md) ([team onboarding](docs/vault/onboarding.md))
-   - [PGaas: watch your app's database](docs/pgaas/README.md)
+   - [PGaas: watch your app's database, or get one from the registry](docs/pgaas/README.md)
    - [RPaaS: releases, evidence and RFCs](docs/rpaas/README.md)
    - [Monitoring: metrics, logs, dashboards](docs/monitoring/README.md)
 5. [Onboarding checklist](docs/onboarding/checklist.md) — copy into your ticket or PR
@@ -50,7 +50,7 @@ platform-docs/
     ├── app/                  springboot/  node/        all four wired together: application.yml, app.js, compose, Dockerfile, .env
     ├── vault/                springboot/  node/        vault loader (Spring + Node), spring.factories, test config
     ├── monitoring/           springboot/  node/        metrics/log deps and middleware; prometheus-job.yml
-    ├── pgaas/                                          read-only SQL role, pgaas-servers.yml entry
+    ├── pgaas/                                          read-only SQL role, pgaas-servers.yml entry, registry entry, pgaas-agent.yaml, pgaas-login.sh
     └── rpaas/                                          application file to import
 ```
 

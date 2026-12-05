@@ -5,7 +5,7 @@ How to run any **Spring Boot** or **Node.js** project on top of four in-house pl
 | Platform | What it gives your app | Repo |
 |---|---|---|
 | **vault-manager** | Secrets per app and environment (dev/qa/prod), loaded once at startup with a client id + secret; encrypted at rest, audited | [vault-manager](https://github.com/Himanshu-Koshti-lab/vault-manager) |
-| **PGaas** (0.13.0) | A read-only console for your app's PostgreSQL (health, size, connection pools, sessions, tables, recent operations). In kind it also gives your app its database: list the app in PGaas's registry, and pgaas-agent delivers the login to a Secret, with no app code. Logins with encrypted passwords | [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) |
+| **PGaas** (0.14.1) | A read-only console for your app's PostgreSQL (health, size, connection pools, sessions, tables, recent operations). In kind it also gives your app its database: list the app in PGaas's registry, and pgaas-agent delivers the login to a Secret, with no app code. Logins with encrypted passwords | [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) |
 | **RPaaS** | A release page per version, DEV/QA evidence, and the ServiceNow RFC (with two approvers) for prod releases | [RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) |
 | **monitoring-infrastructure** | Metrics (Prometheus), logs (Loki via Alloy) and dashboards (Grafana) | [monitoring-infrastructure](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure) |
 

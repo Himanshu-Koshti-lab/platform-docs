@@ -1,9 +1,10 @@
 # Start PGaas
 
-These guides follow PGaas **0.13.0** (logins since 0.9.0, the registry since 0.10.0, encrypted passwords since 0.13.0). Pull `main` or check out the tag:
+These guides follow PGaas **0.14.1** (logins since 0.9.0, the registry since 0.10.0, encrypted passwords since 0.13.0,
+the new UI with a dark / light switch since 0.14.0). Pull `main` or check out the tag:
 
 ```bash
-cd ~/Work/PGaas && git checkout v0.13.0
+cd ~/Work/PGaas && git checkout v0.14.1
 ```
 
 ```bash
@@ -21,8 +22,8 @@ Open http://localhost:8090 and sign in as `admin` with that password.
 * **Dev quick login** (0.13.0, development only): start with `PGAAS_DEV_QUICK_LOGIN=true` as well, and the
   login page lists `admin` with its password; a tap signs in. It disappears once that password is changed.
   Never turn it on where others can reach PGaas.
-* **Upgrading from 0.9.0–0.12.0** needs only the new build: PGaas adds its new tables on start. Scripts that
-  signed in with a plain password must switch to [`pgaas-login.sh`](README.md#3-use-it).
+* **Upgrading from 0.9.0–0.13.0** needs only the new build: PGaas adds its new tables on start. Scripts that
+  signed in with a plain password (before 0.13.0) must switch to [`pgaas-login.sh`](README.md#3-use-it).
 * **Postgres volume from before 0.9.0?** It has no metadata database (logins and sessions live there).
   Add it without losing data:
 
@@ -61,7 +62,7 @@ cd ~/Work/PGaas
 make deploy          # build, load into kind, apply deploy/ (2 replicas)
 make port-forward    # http://localhost:8102
 make admin-password  # the first admin's password (login "admin")
-make agent-image     # pgaas-agent:0.13.0 for apps to deploy next to them
+make agent-image     # pgaas-agent:0.14.1 for apps to deploy next to them
 make db-port-forward # the cluster's Postgres on localhost:15432, for psql or host runs
 ```
 

@@ -13,6 +13,7 @@ Copy into your ticket or PR and tick as you go.
 - [ ] Runs in: Docker / host
 
 ### vault-manager
+- [ ] Access requested from the vault admin ([vault/onboarding.md](../vault/onboarding.md)), no values in the request
 - [ ] Application `<app-name>` created in the vault UI
 - [ ] Secrets added per environment (passwords, keys; not URLs or other config)
 - [ ] One client credential per environment; client secret stored in a git-ignored `.env` / platform secret store

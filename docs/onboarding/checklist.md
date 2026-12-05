@@ -35,10 +35,24 @@ Copy into your ticket or PR and tick as you go.
 
 ### PGaas
 - [ ] PGaas viewer login for each team member (admin adds them under **Users**)
-- [ ] Own Postgres: steps below / Managed database: created by a PGaas admin, login and password stored in the vault
+- [ ] Database from: own Postgres / registry + pgaas-agent (kind) / created by a PGaas admin
+
+Own Postgres:
 - [ ] Read-only role `pgaas_reader` created with `pg_monitor`
 - [ ] Entry added to `PGaas/pgaas-servers.yml` with `id: <app-name>`
 - [ ] PGaas restarted; server card shows **up**
+
+Registry + pgaas-agent (kind):
+- [ ] PR to PGaas adding `{"app": "<app-name>", "env": "dev", "url": "http://<app-name>-pgaas-agent.<namespace>.svc.cluster.local:8080"}` to `registry/databases.json`, merged
+- [ ] App token issued by a PGaas admin (Registry → issue token), stored in Secret `<app-name>-pgaas-token` without echoing it
+- [ ] `pgaas-agent.yaml` copied into `deploy/` and applied; agent log shows the delivery
+- [ ] App reads Secret `<app-name>-db` (`envFrom`); no DB password in the vault or `.env`
+- [ ] Registry screen shows the database **Ready** and delivery **Delivered**
+
+Created by a PGaas admin:
+- [ ] Login and password stored in the vault (`DB_USER`, `DB_PASSWORD`)
+
+All:
 - [ ] App's sessions visible under Info → Sessions
 
 ### RPaaS

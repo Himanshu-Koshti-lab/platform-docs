@@ -9,10 +9,11 @@
 | Dashboards | monitoring-infrastructure (Grafana) | Reads Prometheus and Loki | Nothing — import or build dashboards |
 | Secrets | vault-manager | Your app **calls** `GET/POST /api/v1/secrets` once at startup with its client id + secret | Load secrets before starting; fail fast if the vault is unreachable or a key is missing |
 | Database visibility | PGaas | Opens its **own read-only** JDBC pool to your Postgres | Provide a read-only role; nothing changes in app code |
+| Database (in kind) | PGaas registry + pgaas-agent | The agent beside your app asks PGaas with an app token; PGaas creates `<app>-<env>-host-request-db` and sends the signed credentials only to the registry `url`; the agent writes Secret `<app>-db` | One line in PGaas's `registry/databases.json` by PR, the agent manifest, and `envFrom` on the Secret. No code |
 | Releases | RPaaS | Nothing at runtime — you register the app and its releases | Keep the app's metadata (owner, repo, environments) in an RPaaS application file |
 | Change approval | RPaaS → ServiceNow | RFC raised from the release page, only when the app has a `prod` environment | Upload DEV and QA evidence before raising the RFC |
 
-The vault is the only platform your app calls, and only at startup. Prometheus, Alloy and PGaas reach in; RPaaS is driven by people.
+The vault is the only platform your app calls, and only at startup. Prometheus, Alloy and PGaas reach in; RPaaS is driven by people. In kind, pgaas-agent (not your app) calls PGaas for the database.
 
 ## Port map (local)
 
@@ -32,6 +33,8 @@ Everything below is already taken when all three platforms run on one machine. *
 | **8080** | **RPaaS local ServiceNow mock** — clashes with Spring Boot's default port |
 | 8085 | vault-manager API (moved from its default 8080) |
 | 8090 | PGaas |
+| 8102 | PGaas in kind (`make port-forward`) |
+| 15432 | Postgres of PGaas in kind, for managed and registry databases (`make db-port-forward`) |
 | 9090 | Prometheus |
 | 9100 | Node Exporter |
 | 12345 | Alloy |

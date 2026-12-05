@@ -22,7 +22,7 @@ Each folder has the guide (`README.md`), how to start the platform (`setup.md`) 
 
 | Platform | Guide | Setup | Troubleshooting | More |
 |---|---|---|---|---|
-| vault-manager: secrets | [vault/](vault/README.md) | [setup](vault/setup.md) | [troubleshooting](vault/troubleshooting.md) | |
+| vault-manager: secrets | [vault/](vault/README.md) | [setup](vault/setup.md) | [troubleshooting](vault/troubleshooting.md) | [team onboarding](vault/onboarding.md) |
 | monitoring-infrastructure: metrics, logs, dashboards | [monitoring/](monitoring/README.md) | [setup](monitoring/setup.md) | [troubleshooting](monitoring/troubleshooting.md) | [queries](monitoring/queries.md) |
 | PGaas: database console | [pgaas/](pgaas/README.md) | [setup](pgaas/setup.md) | [troubleshooting](pgaas/troubleshooting.md) | |
 | RPaaS: releases and RFCs | [rpaas/](rpaas/README.md) | [setup](rpaas/setup.md) | [troubleshooting](rpaas/troubleshooting.md) | |

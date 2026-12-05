@@ -18,7 +18,7 @@ The vault's own [consumer guide](https://github.com/Himanshu-Koshti-lab/vault-ma
    → app starts; stops instead if the vault is down or a key is missing
 ```
 
-Start it first: [vault/setup.md](setup.md). Problems: [vault/troubleshooting.md](troubleshooting.md). Code: [`code/vault/`](../../code/vault) (the vault loader for Spring Boot and Node).
+New team? The process (request, credential handover, go-live, offboarding) is in [vault/onboarding.md](onboarding.md). Start it first: [vault/setup.md](setup.md). Problems: [vault/troubleshooting.md](troubleshooting.md). Code: [`code/vault/`](../../code/vault) (the vault loader for Spring Boot and Node).
 
 ---
 

@@ -28,7 +28,7 @@ your app (orders-service)   Spring Boot :8081 / Node :3001
    - [Spring Boot project](docs/onboarding/springboot.md)
    - [Node.js project](docs/onboarding/node.md)
 4. Per platform (each with its guide, `setup.md` and `troubleshooting.md`):
-   - [vault-manager: secrets for your app](docs/vault/README.md)
+   - [vault-manager: secrets for your app](docs/vault/README.md) ([team onboarding](docs/vault/onboarding.md))
    - [PGaas: watch your app's database](docs/pgaas/README.md)
    - [RPaaS: releases, evidence and RFCs](docs/rpaas/README.md)
    - [Monitoring: metrics, logs, dashboards](docs/monitoring/README.md)
@@ -42,7 +42,7 @@ platform-docs/
 ├── docs/                     guides: what to do, in what order, and why  (index: docs/README.md)
 │   ├── architecture.md  getting-started.md  troubleshooting.md
 │   ├── onboarding/           springboot.md  node.md  checklist.md   (all four platforms, end to end)
-│   ├── vault/                README.md  setup.md  troubleshooting.md
+│   ├── vault/                README.md  setup.md  troubleshooting.md  onboarding.md
 │   ├── monitoring/           README.md  setup.md  troubleshooting.md  queries.md
 │   ├── pgaas/                README.md  setup.md  troubleshooting.md
 │   └── rpaas/                README.md  setup.md  troubleshooting.md

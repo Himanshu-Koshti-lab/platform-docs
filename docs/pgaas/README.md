@@ -5,7 +5,7 @@ PGaas does two things for your app:
 * **Watch** a PostgreSQL database, read-only: health, size, connection count, cache hit rate, sessions, settings, and every table with schema, sizes, scans and recent operations, without giving anyone write access.
 * **Hand out** a database (since 0.10.0): your app is listed in PGaas's registry file, and PGaas creates its database and delivers the credentials. In Kubernetes, [pgaas-agent](#4-get-a-database-from-the-registry-kubernetes) turns them into a Secret, so your app needs no code for it.
 
-These guides follow PGaas **0.13.0**. Start it first: [pgaas/setup.md](setup.md). Problems: [pgaas/troubleshooting.md](troubleshooting.md). Code: [`code/pgaas/`](../../code/pgaas) (the read-only SQL role, the server entry, a registry entry, the pgaas-agent manifest and a login script).
+These guides follow PGaas **0.14.1**. Start it first: [pgaas/setup.md](setup.md). Problems: [pgaas/troubleshooting.md](troubleshooting.md). Code: [`code/pgaas/`](../../code/pgaas) (the read-only SQL role, the server entry, a registry entry, the pgaas-agent manifest and a login script).
 
 The dashboards never write: every monitoring pool is read-only at the JDBC and session level, and runs only fixed queries. Still, give PGaas a role that cannot write either.
 

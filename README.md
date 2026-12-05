@@ -5,7 +5,7 @@ How to run any **Spring Boot** or **Node.js** project on top of four in-house pl
 | Platform | What it gives your app | Repo |
 |---|---|---|
 | **vault-manager** | Secrets per app and environment (dev/qa/prod), loaded once at startup with a client id + secret; encrypted at rest, audited | [vault-manager](https://github.com/Himanshu-Koshti-lab/vault-manager) |
-| **PGaas** | A read-only console for your app's PostgreSQL (health, size, connection pools, sessions, tables, recent operations), and in kind a database for your app from its registry, delivered by pgaas-agent | [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) |
+| **PGaas** (0.14.1) | A read-only console for your app's PostgreSQL (health, size, connection pools, sessions, tables, recent operations). In kind it also gives your app its database: list the app in PGaas's registry, and pgaas-agent delivers the login to a Secret, with no app code. Logins with encrypted passwords | [PGaas](https://github.com/Himanshu-Koshti-lab/PGaas) |
 | **RPaaS** | A release page per version, DEV/QA evidence, and the ServiceNow RFC (with two approvers) for prod releases | [RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) |
 | **monitoring-infrastructure** | Metrics (Prometheus), logs (Loki via Alloy) and dashboards (Grafana) | [monitoring-infrastructure](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure) |
 
@@ -19,6 +19,16 @@ your app (orders-service)   Spring Boot :8081 / Node :3001
  ├── JDBC / pg ─────────────────▶ app Postgres :5435   ◀── read-only ── PGaas :8090
  └── release metadata ──────────▶ RPaaS                UI :5173 · RFCs in ServiceNow
 ```
+
+In kind, the app's database comes from PGaas instead of its own Postgres:
+
+```
+pgaas-agent (next to your app) ──app token──▶ PGaas :8102 ──creates──▶ <app>-<env>-host-request-db
+pgaas-agent ◀── signed credentials, only to the url in registry/databases.json ── PGaas
+your app ◀── envFrom: Secret <app>-db  (SPRING_DATASOURCE_* · DATABASE_URL · PG*)
+```
+
+How to set it up: [PGaas §4, registry and pgaas-agent](docs/pgaas/README.md#4-get-a-database-from-the-registry-kubernetes).
 
 ## Start here
 
@@ -58,6 +68,7 @@ platform-docs/
 
 ## Conventions
 
-- **One name everywhere.** The app name (`orders-service`) is the Spring `spring.application.name` / Node `APP_NAME`, the container name, the Prometheus `job_name`, the log folder under `app-logs/`, the PGaas server `id`, the vault application and the RPaaS application `id`. That is what lets you jump from a release in RPaaS to its metrics, logs and database.
+- **One name everywhere.** The app name (`orders-service`) is the Spring `spring.application.name` / Node `APP_NAME`, the container name, the Prometheus `job_name`, the log folder under `app-logs/`, the PGaas server `id` and registry `app` (so the database is `orders-service-dev-host-request-db` and the Secret `orders-service-db`), the vault application and the RPaaS application `id`. That is what lets you jump from a release in RPaaS to its metrics, logs and database.
 - **Lowercase kebab-case** names (`orders-service`, `payment-worker`). RPaaS requires it for application IDs.
+- **No database passwords in git, `.env` or tickets.** Your own Postgres: the password goes in the vault. Registry database: it stays in the Secret `<app>-db` that pgaas-agent writes.
 - **Placeholders** look like `<this>`; replace them before using a file from `code/`.

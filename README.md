@@ -32,6 +32,8 @@ How to set it up: [PGaas §4, registry and pgaas-agent](docs/pgaas/README.md#4-g
 
 ## Start here
 
+**Overview with charts:** [How an app uses the platforms](docs/app-integration-flow.md) — what your app gets, the onboarding order, the runtime flow, and where each step is written.
+
 1. [Architecture and port map](docs/architecture.md) — what runs where, and which ports your app must avoid
 2. [Start the platforms](docs/getting-started.md) — bring up all four locally
 3. Onboard your project, end to end:

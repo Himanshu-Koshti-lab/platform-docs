@@ -68,7 +68,7 @@ make db-port-forward # the cluster's Postgres on localhost:15432, for psql or ho
 
 In kind PGaas reads the registry from `registry/databases.json` on GitHub `main`, so an entry counts only
 once its pull request is merged. Dev quick login there:
-`kubectl -n pgaas set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=true` (undo with `PGAAS_DEV_QUICK_LOGIN-`).
+on by default in the dev overlay; turn it off with `kubectl -n infra-dev set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=false`.
 
 In kind PGaas can't reach `localhost:5435` on your laptop, so §1–§2 of the guide (watching your own
 Postgres) assume PGaas runs on the host. See the [PGaas README](https://github.com/Himanshu-Koshti-lab/PGaas#kubernetes-kind) for the rest.

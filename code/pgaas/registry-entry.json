@@ -1,1 +1,1 @@
-{"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.orders-service.svc.cluster.local:8080"}
+{"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.product-dev.svc.cluster.local:8080"}

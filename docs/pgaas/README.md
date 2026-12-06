@@ -103,17 +103,16 @@ your app pods ◀── envFrom: orders-service-db   (they wait until it exists,
 1. **Registry entry, by pull request to PGaas.** Add your line to `registry/databases.json` ([code](../../code/pgaas/registry-entry.json)). The `url` is the agent's Service:
 
    ```json
-   {"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.orders-service.svc.cluster.local:8080"}
+   {"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.product-dev.svc.cluster.local:8080"}
    ```
 
    `app` is lowercase words joined by `-` (up to 30 characters), `env` one of `dev`, `qa`, `stage`, `prod`. One entry per app and environment. PGaas reads `main` every 2 minutes (or at once with **sync now** on its Registry screen). The entry is the access list: PGaas sends credentials only to this `url`.
 
-2. **App token.** After the merge, a PGaas admin opens **Registry** and clicks **issue token**. It is shown once. Store it in your namespace without echoing it:
+2. **App token.** After the merge, a PGaas admin opens **Registry** and clicks **issue token**. It is shown once. Store it in your app's namespace (`product-dev` for a product app in dev, see [namespaces](../architecture.md#namespaces-in-kind)) without echoing it:
 
    ```bash
-   kubectl create namespace orders-service
    read -rsp 'PGaas app token: ' t; echo
-   kubectl -n orders-service create secret generic orders-service-pgaas-token --from-literal=PGAAS_TOKEN="$t"; unset t
+   kubectl -n product-dev create secret generic orders-service-pgaas-token --from-literal=PGAAS_TOKEN="$t"; unset t
    ```
 
 3. **Deploy the agent.** Copy [`code/pgaas/pgaas-agent.yaml`](../../code/pgaas/pgaas-agent.yaml) into your `deploy/` folder: a ServiceAccount whose Role may write only your Secret, a Service, and the agent Deployment. Change `orders-service` to your app, and `PGAAS_ENV` if it isn't `dev`. Build the image once with `make agent-image` in `~/Work/PGaas`, then `kubectl apply -f deploy/`.
@@ -135,12 +134,12 @@ your app pods ◀── envFrom: orders-service-db   (they wait until it exists,
 
    Your app uses other variable names? Map single keys with `secretKeyRef` instead of `envFrom`, as Vault Manager does (`VAULT_DB_URL` from `SPRING_DATASOURCE_URL`).
 
-The database is `<app>-<env>-host-request-db` (here `orders-service-dev-host-request-db`), and its owner login has the same name. In this path the database password lives in the Secret, not in the vault: don't copy it into vault-manager or `.env`. Check progress with `kubectl -n orders-service logs deploy/orders-service-pgaas-agent` or the Registry screen in PGaas (database **Ready**, delivery **Delivered**).
+The database is `<app>-<env>-host-request-db` (here `orders-service-dev-host-request-db`), and its owner login has the same name. In this path the database password lives in the Secret, not in the vault: don't copy it into vault-manager or `.env`. Check progress with `kubectl -n product-dev logs deploy/orders-service-pgaas-agent` or the Registry screen in PGaas (database **Ready**, delivery **Delivered**).
 
 **From your laptop**, for `psql` or running the app on the host against the same database: `make db-port-forward` in `~/Work/PGaas` opens the cluster's Postgres on `localhost:15432`, and the Secret has the login:
 
 ```bash
-kubectl -n orders-service get secret orders-service-db -o jsonpath='{.data.PGPASSWORD}' | base64 -d
+kubectl -n product-dev get secret orders-service-db -o jsonpath='{.data.PGPASSWORD}' | base64 -d
 psql "postgresql://orders-service-dev-host-request-db@localhost:15432/orders-service-dev-host-request-db"
 ```
 

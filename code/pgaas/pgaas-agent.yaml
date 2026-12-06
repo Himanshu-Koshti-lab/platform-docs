@@ -1,9 +1,10 @@
 # pgaas-agent for orders-service: gets the app's database from PGaas and writes it to the Secret "orders-service-db".
-# Copy into your app's deploy/ folder and replace orders-service (and the namespace) with your app.
+# Copy into your app's deploy/ folder and replace orders-service with your app. Product apps run in product-<env>
+# (here product-dev) and reach the PGaas of the same environment in infra-<env> (docs/architecture.md#namespaces-in-kind).
 # Reference: https://github.com/Himanshu-Koshti-lab/PGaas/tree/main/agent
 #
 # 1. PGaas lets it in because registry/databases.json in the PGaas repo lists (see registry-entry.json)
-#      {"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.orders-service.svc.cluster.local:8080"}
+#      {"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.product-dev.svc.cluster.local:8080"}
 # 2. It proves who it is with the app token a PGaas admin issued (Registry screen), kept in the Secret
 #    "orders-service-pgaas-token", key PGAAS_TOKEN.
 # 3. PGaas creates orders-service-dev-host-request-db and POSTs the credentials, signed, to the url above.
@@ -12,7 +13,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: orders-service-pgaas-agent
-  namespace: orders-service
+  namespace: product-dev
   labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
 ---
 # It may write only the one Secret. "create" cannot be limited to a name in Kubernetes RBAC, so it can create
@@ -21,7 +22,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: orders-service-pgaas-agent
-  namespace: orders-service
+  namespace: product-dev
 rules:
   - apiGroups: [""]
     resources: [secrets]
@@ -35,16 +36,16 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: orders-service-pgaas-agent
-  namespace: orders-service
+  namespace: product-dev
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: orders-service-pgaas-agent}
 subjects:
-  - {kind: ServiceAccount, name: orders-service-pgaas-agent, namespace: orders-service}
+  - {kind: ServiceAccount, name: orders-service-pgaas-agent, namespace: product-dev}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: orders-service-pgaas-agent
-  namespace: orders-service
+  namespace: product-dev
   labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
 spec:
   selector: {app.kubernetes.io/name: orders-service-pgaas-agent}
@@ -57,7 +58,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: orders-service-pgaas-agent
-  namespace: orders-service
+  namespace: product-dev
   labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
 spec:
   replicas: 1
@@ -84,7 +85,7 @@ spec:
           env:
             - {name: PGAAS_APP, value: orders-service}
             - {name: PGAAS_ENV, value: dev}
-            - {name: PGAAS_URL, value: "http://pgaas.pgaas.svc.cluster.local:8090"}
+            - {name: PGAAS_URL, value: "http://pgaas.infra-dev.svc.cluster.local:8090"}
             - {name: SECRET_NAME, value: orders-service-db}
             - name: PGAAS_TOKEN
               valueFrom: {secretKeyRef: {name: orders-service-pgaas-token, key: PGAAS_TOKEN}}

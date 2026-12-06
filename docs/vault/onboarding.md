@@ -68,7 +68,7 @@ Then tell the team the client id, the keys created, and which `VAULT_URL` to use
 |---|---|
 | On the host | `http://localhost:8085` |
 | In Docker on the same host | `http://host.docker.internal:8085` (and [open ufw for it](README.md#5-app-in-docker)) |
-| In the kind cluster from vault-manager's `deploy/` | `http://vault-manager.vault-manager.svc:8080` |
+| In the kind cluster from vault-manager's `deploy/` | `http://vault-manager.infra-dev.svc:8080` |
 | Anywhere real | The vault's `https://` URL |
 
 ## 5. Team: wire it in

@@ -43,7 +43,7 @@ Own Postgres:
 - [ ] PGaas restarted; server card shows **up**
 
 Registry + pgaas-agent (kind):
-- [ ] PR to PGaas adding `{"app": "<app-name>", "env": "dev", "url": "http://<app-name>-pgaas-agent.<namespace>.svc.cluster.local:8080"}` to `registry/databases.json`, merged
+- [ ] PR to PGaas adding `{"app": "<app-name>", "env": "dev", "url": "http://<app-name>-pgaas-agent.product-dev.svc.cluster.local:8080"}` to `registry/databases.json`, merged
 - [ ] App token issued by a PGaas admin (Registry → issue token), stored in Secret `<app-name>-pgaas-token` without echoing it
 - [ ] `pgaas-agent.yaml` copied into `deploy/` and applied; agent log shows the delivery
 - [ ] App reads Secret `<app-name>-db` (`envFrom`); no DB password in the vault or `.env`

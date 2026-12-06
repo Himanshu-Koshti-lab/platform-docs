@@ -57,6 +57,23 @@ If you run a second app, keep going: 8082 / 3002 / 5436, and so on.
 
 PGaas runs on the host (not in Docker), so it reaches your database through the published port (`localhost:5435`). It does not need to join any network.
 
+## Namespaces in kind
+
+Kubernetes namespaces can't be nested, so each group and environment gets one flat namespace, with the labels
+`group` and `env` (Red Skull's sidebar groups by them). Tracking issue: [#13](https://github.com/Himanshu-Koshti-lab/platform-docs/issues/13).
+
+| Namespace | Labels | Runs |
+|---|---|---|
+| `infra-dev` | `group: infra`, `env: dev` | PGaas + its Postgres, Vault Manager, RPaaS (+ local ServiceNow), Red Skull (one per cluster) |
+| `product-dev` | `group: product`, `env: dev` | TaskManager, and your product apps |
+| `infra-qa`, `product-qa`, `infra-prod`, `product-prod` | | later, the same way |
+
+- An app reaches the infra of **its own environment**: `pgaas.infra-dev.svc.cluster.local:8090`,
+  `postgres.infra-dev.svc.cluster.local:5432`, `vault-manager.infra-dev.svc:8080`.
+- Each repo deploys with Kustomize: `deploy/base/` (the same everywhere, no namespace) and `deploy/overlays/<env>/`
+  (namespace and what differs). `make deploy ENV=dev` is the default; `make undeploy` keeps the shared namespace.
+- The namespace object is in every repo's overlay, identical, so whichever deploys first creates it.
+
 ## Where the app runs: two modes
 
 | | App in Docker (recommended) | App on the host (`mvn spring-boot:run`, `node app.js`) |

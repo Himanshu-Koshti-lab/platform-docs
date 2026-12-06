@@ -32,6 +32,8 @@ How to set it up: [PGaas §4, registry and pgaas-agent](docs/pgaas/README.md#4-g
 
 ## Start here
 
+[Platform Atlas](atlas/README.md) is a local React handbook with a selectable application map, step-by-step workflows and the original source guides.
+
 **Interactive walkthrough:** Open [site/index.html](site/index.html) in a browser from a local checkout to follow one animated diagram from PGaas provisioning and Vault startup through an API request, monitoring, and production release.
 
 **Overview with charts:** [How an app uses the platforms](docs/app-integration-flow.md) — what your app gets, the onboarding order, the runtime flow, and where each step is written.

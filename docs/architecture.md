@@ -66,10 +66,20 @@ Kubernetes namespaces can't be nested, so each group and environment gets one fl
 |---|---|---|
 | `infra-dev` | `group: infra`, `env: dev` | PGaas + its Postgres, Vault Manager, RPaaS (+ local ServiceNow), Red Skull (one per cluster) |
 | `product-dev` | `group: product`, `env: dev` | TaskManager, and your product apps |
-| `infra-qa`, `product-qa`, `infra-prod`, `product-prod` | | later, the same way |
+| `infra-qa`, `infra-prod` | `group: infra`, `env: qa` / `prod` | PGaas + its Postgres, Vault Manager, RPaaS (qa: one replica each) |
+| `product-qa`, `product-prod` | `group: product`, `env: qa` / `prod` | TaskManager, and your product apps |
 
-- An app reaches the infra of **its own environment**: `pgaas.infra-dev.svc.cluster.local:8090`,
-  `postgres.infra-dev.svc.cluster.local:5432`, `vault-manager.infra-dev.svc:8080`.
+- An app reaches the infra of **its own environment**: `pgaas.infra-<env>.svc.cluster.local:8090`,
+  `postgres.infra-<env>.svc.cluster.local:5432`, `vault-manager.infra-<env>.svc:8080`.
+- **Environments can't reach each other.** Every namespace has the NetworkPolicy `allow-same-environment`: only pods of
+  namespaces with the same `env` label may connect. `product-dev` reaches `infra-dev`, never `infra-prod`.
+  kubectl port-forward is not affected.
+- **One PGaas per environment**, each serving only its own entries of `registry/databases.json`
+  (`PGAAS_REGISTRY_ENVIRONMENTS`). An app needs one registry entry and one token per environment.
+- **Quota:** each namespace has a ResourceQuota (infra: 4 Gi requested memory, 8 Gi limits, 30 pods; product: half)
+  and container defaults for containers that set no requests or limits.
+- **Local ports** per environment: dev as in the port map above, qa +100, prod +200 (PGaas 8102 / 8202 / 8302; its
+  Postgres 15432 / 25432 / 35432). Red Skull (8091) is one per cluster, in `infra-dev`, and shows every environment.
 - Each repo deploys with Kustomize: `deploy/base/` (the same everywhere, no namespace) and `deploy/overlays/<env>/`
   (namespace and what differs). `make deploy ENV=dev` is the default; `make undeploy` keeps the shared namespace.
 - The namespace object is in every repo's overlay, identical, so whichever deploys first creates it.

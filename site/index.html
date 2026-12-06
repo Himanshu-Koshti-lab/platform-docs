@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore how Spring Boot and Node.js applications integrate with Vault Manager, PGaas, monitoring, and RPaaS.">
+  <title>Platform Docs — Application integration</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="#main"><span aria-hidden="true">▦</span> Platform Docs</a>
+      <nav aria-label="Main navigation">
+        <a href="#flow">Architecture</a><a href="#sample">Sample API</a><a href="#platforms">Platforms</a><a href="#onboarding">Onboarding</a>
+      </nav>
+      <a class="source" href="https://github.com/Himanshu-Koshti-lab/platform-docs">GitHub</a>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">APPLICATION INTEGRATION</p>
+      <h1 id="title">How your app fits<br>into the platform<span>.</span></h1>
+      <p>Follow <code>orders-service</code>, a Spring Boot or Node.js example, from database provisioning and Vault startup through an API request and production release.</p>
+      <a class="primary" href="#flow">Explore the architecture</a>
+    </section>
+    <section id="flow" aria-labelledby="flow-title">
+      <div class="section-heading"><h2 id="flow-title">Architecture in motion</h2><a href="../docs/app-integration-flow.md">Integration guide</a></div>
+      <div class="diagram">
+        <div class="diagram-bar">
+          <label for="jump">Workflow phase</label>
+          <select id="jump">
+            <option value="database">PGaas provisioning</option>
+            <option value="vault">Vault startup</option>
+            <option value="api">Application API</option>
+            <option value="monitoring">Monitoring</option>
+            <option value="release">Production release</option>
+          </select>
+        </div>
+        <div class="stage">
+          <p class="eyebrow">ORDERS SERVICE · NODE.JS / EXPRESS · KIND</p>
+          <div class="map-scroll" tabindex="0" role="region" aria-label="System diagram. Scroll horizontally on narrow screens.">
+            <svg id="system-map" viewBox="0 0 960 502" role="img" aria-labelledby="map-title map-desc">
+              <title id="map-title">Orders service architecture</title>
+              <desc id="map-desc">One map for database provisioning, Vault startup, API requests, observability and production releases. The active connection is highlighted and described below.</desc>
+            </svg>
+          </div>
+          <noscript><p>Enable JavaScript to play the diagrams, or read the <a href="../docs/app-integration-flow.md">integration guide</a>.</p></noscript>
+        </div>
+        <div class="diagram-footer">
+          <div class="step" aria-live="polite">
+            <span class="counter" id="counter"></span>
+            <h3 id="step-title">Startup</h3>
+            <p id="step-description">Follow the database and secrets handoffs in kind.</p>
+          </div>
+          <div class="controls" role="group" aria-label="Playback controls">
+            <button type="button" id="prev">Previous</button>
+            <button type="button" id="play" class="play">Play</button>
+            <button type="button" id="next">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="sample" aria-labelledby="sample-title">
+      <div class="section-heading"><h2 id="sample-title">Sample application API</h2><a href="../code/app/node/app.js">Express source</a></div>
+      <div class="cards">
+        <article>
+          <h3>Fetch an order</h3>
+          <p><code>GET /orders/42</code> runs <code>select * from orders where id = $1</code> with <code>42</code> as a bound parameter. Express returns the matching row as JSON, or <code>null</code> if no row exists.</p>
+          <pre aria-label="Illustrative JSON response"><code>{ "id": 42, "status": "paid" }</code></pre>
+          <p>Illustrative response. Actual fields come from the orders table.</p>
+        </article>
+        <article>
+          <h3>Check health and metrics</h3>
+          <p><code>GET /health</code> runs <code>select 1</code> before returning <code>{"status":"UP"}</code>. Prometheus scrapes <code>GET /metrics</code> for request instrumentation.</p>
+          <p>The checked-in Express example reads database credentials from Vault for its local Postgres setup. In kind, configure <code>pg</code> to read <code>DATABASE_URL</code> or <code>PG*</code> from the PGaas Secret, and use Vault for other app secrets.</p>
+        </article>
+      </div>
+    </section>
+    <section id="platforms" aria-labelledby="platforms-title">
+      <div class="section-heading"><h2 id="platforms-title">The four platforms</h2><a href="../docs/architecture.md">Architecture &amp; port map</a></div>
+      <div class="cards">
+        <article><p class="eyebrow">SECRETS <span>API :8085</span></p><h3>Vault Manager</h3><p>Stores encrypted secrets by app and environment. At startup, the app fetches its required keys with an environment-specific credential. Reads are audited.</p><div class="links"><a href="../docs/vault/README.md">Guide</a><a href="../docs/vault/setup.md">Setup</a><a href="https://github.com/Himanshu-Koshti-lab/vault-manager">Repository</a></div></article>
+        <article><p class="eyebrow">POSTGRESQL <span>LOCAL :8090 · KIND :8102</span></p><h3>PGaas</h3><p>Inspects health, sessions and tables through a read-only connection. In kind, its registry and agent also provision a database and deliver credentials to a Kubernetes Secret.</p><div class="links"><a href="../docs/pgaas/README.md">Guide</a><a href="../docs/pgaas/setup.md">Setup</a><a href="https://github.com/Himanshu-Koshti-lab/PGaas">Repository</a></div></article>
+        <article><p class="eyebrow">OBSERVABILITY <span>GRAFANA :3000</span></p><h3>Monitoring Infrastructure</h3><p>Prometheus scrapes metrics. Alloy forwards structured logs to Loki. Grafana queries both sources for dashboards and release evidence.</p><div class="links"><a href="../docs/monitoring/README.md">Guide</a><a href="../docs/monitoring/setup.md">Setup</a><a href="https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure">Repository</a></div></article>
+        <article><p class="eyebrow">RELEASE MANAGEMENT <span>UI :5173</span></p><h3>RPaaS</h3><p>Tracks versions, rollback plans and DEV/QA evidence. Apps with a prod environment use the release page to raise a ServiceNow RFC and request two approvals.</p><div class="links"><a href="../docs/rpaas/README.md">Guide</a><a href="../docs/rpaas/setup.md">Setup</a><a href="https://github.com/Himanshu-Koshti-lab/RPaaS">Repository</a></div></article>
+      </div>
+    </section>
+    <section id="onboarding" aria-labelledby="onboarding-title">
+      <div class="section-heading"><h2 id="onboarding-title">Onboard an application</h2><a href="../docs/onboarding/checklist.md">Full checklist</a></div>
+      <ol class="checklist">
+        <li><strong>Choose an app name and ports.</strong> Reuse one kebab-case name across all platforms. The examples use Spring Boot on <code>8081</code>, Node.js on <code>3001</code> and local app Postgres on <code>5435</code>.</li>
+        <li><strong>Start the dependencies.</strong> Bring up Monitoring, RPaaS, PGaas and Vault Manager in that order. <a href="../docs/getting-started.md">Local setup guide</a></li>
+        <li><strong>Wire secrets and a database.</strong> Set up the vault loader before the app initializes its database pool. Use the PGaas registry in kind or register your existing Postgres with a read-only account.</li>
+        <li><strong>Add telemetry and release metadata.</strong> Register the Prometheus scrape job, send JSON logs, and import the app definition into RPaaS.</li>
+        <li><strong>Verify the integrations.</strong> Look for <code>SECRETS_READ</code> in the vault audit, an <code>UP</code> target in Prometheus, logs in Loki, sessions in PGaas and a release in RPaaS. <a href="../docs/troubleshooting.md">Troubleshooting</a></li>
+      </ol>
+      <div class="links resources"><a href="../docs/onboarding/springboot.md">Spring Boot walkthrough</a><a href="../docs/onboarding/node.md">Node.js walkthrough</a><a href="../code/README.md">Code examples</a></div>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Platform Docs</span><a href="../README.md">Repository README</a></footer>
+</body>
+</html>

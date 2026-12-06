@@ -943,3 +943,67 @@ thead {
     font-size: 12px;
   }
 }
+
+.app-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #dedce7;
+  border-radius: 9px;
+  background: white;
+  width: fit-content;
+}
+.app-tabs a {
+  padding: 7px 13px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 5px;
+  color: #5d586d;
+}
+.app-tabs a[aria-selected="true"] {
+  color: #fff;
+  background: #6648ab;
+}
+.release-heading,
+.release-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.release-heading h2 {
+  overflow-wrap: anywhere;
+  font-size: 22px;
+}
+.app-release p {
+  margin: 8px 0 16px;
+  color: #535563;
+  max-width: 80ch;
+}
+.release-links {
+  font-size: 14px;
+  color: #665880;
+}
+.release-links a,
+.app-release .chip {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.app-release figure {
+  margin: 20px 0 0;
+  border-top: 1px solid #e6e3ec;
+  padding-top: 15px;
+}
+.app-release figcaption {
+  font-size: 14px;
+  color: #585566;
+  margin-bottom: 10px;
+}
+.app-release img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #d9d7e1;
+  border-radius: 6px;
+}

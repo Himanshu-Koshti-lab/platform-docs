@@ -6,6 +6,7 @@ import "./style.css";
 import { Source } from "./Source";
 const Library = React.lazy(() => import("./Library"));
 import Workflow from "./Workflow";
+import Applications from "./Applications";
 
 const icons = {
   layers: "M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5",
@@ -52,12 +53,17 @@ function Icon({ id, size = 18 }) {
 }
 const pages = {
   map: { title: "Application map", icon: "map", group: "Architecture" },
+  applications: {
+    title: "Applications",
+    icon: "layers",
+    group: "Architecture",
+  },
   ...workflows,
   setup,
   sources: { title: "Source library", icon: "book", group: "Reference" },
 };
 const groups = [
-  ["Architecture", ["map", "runtime"]],
+  ["Architecture", ["map", "applications", "runtime"]],
   ["Application lifecycle", ["onboard", "deploy", "retire"]],
   ["Platform workflows", ["setup", "ops"]],
   ["Reference", ["sources"]],
@@ -235,6 +241,11 @@ function MapPage() {
         )}
         <div className="related">
           <h3>Explore this connection</h3>
+          {repositories[sel] && (
+            <a href={"#applications/" + repositories[sel]}>
+              View release and screenshot
+            </a>
+          )}
           {related[sel].map(([label, route]) => (
             <a key={route} href={"#" + route}>
               {label}
@@ -302,9 +313,15 @@ function App() {
     [menu, setMenu] = useState(false);
   const main = useRef(null);
   useEffect(() => {
-    const change = () => {
+    const change = (event) => {
       setHash(location.hash.slice(1));
       setMenu(false);
+      if (
+        [event.oldURL, event.newURL].every((url) =>
+          /^#applications(?:\/|$)/.test(new URL(url).hash),
+        )
+      )
+        return;
       window.scrollTo(0, 0);
       main.current?.focus();
     };
@@ -378,6 +395,8 @@ function App() {
           <h1>{page.title}</h1>
           {id === "map" ? (
             <MapPage />
+          ) : id === "applications" ? (
+            <Applications selected={hash.split("/")[1]} />
           ) : id === "sources" ? (
             <React.Suspense fallback={<p>Opening source library…</p>}>
               <Library

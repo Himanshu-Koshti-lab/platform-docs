@@ -52,15 +52,43 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 button[aria-pressed="true"], .play { color: #151b0b; background: var(--accent); border-color: var(--accent); font-weight: 700; }
 .stage { border-block: 1px solid var(--line); padding: 1.35rem 1.25rem 1.75rem; background-color: #101619; background-image: radial-gradient(#353e43 1px, transparent 1px); background-size: 20px 20px; }
 .map-scroll { overflow-x: auto; margin-top: .6rem; }
-#system-map { display: block; width: 100%; min-width: 735px; }
-.map-edges path, .active-path { fill: none; stroke-width: 2; }
-.map-edges path { stroke: #52616b; }
+#system-map { display: block; width: 100%; min-width: 820px; }
+.tone-pgaas { --tone: #6cb6ff; }
+.tone-app { --tone: #c4a7ff; }
+.tone-vault { --tone: #f5b65b; }
+.tone-mon { --tone: #5fd6a5; }
+.tone-release { --tone: #ff8fab; }
+.lane { fill: #141b1f; fill-opacity: .55; stroke: #2a3238; stroke-dasharray: 5 6; }
+.lane-label { fill: #7d8a92; font: 700 11px ui-monospace, monospace; letter-spacing: .12em; }
+.legend-item rect { fill: var(--tone); fill-opacity: .25; stroke: var(--tone); }
+.legend-item text { fill: var(--muted); font: 600 13px system-ui, sans-serif; }
+.map-edges path, .active-path { fill: none; stroke-linecap: round; }
+.map-edges path { stroke: #3a454d; stroke-width: 1.5; opacity: .35; transition: opacity .3s, stroke .3s; }
+.map-edges path.in-phase { stroke: #7d8f9a; stroke-width: 2; stroke-dasharray: 5 5; opacity: 1; }
 .active-path { stroke: var(--accent); stroke-width: 3; }
 .arrow-head, .packet { fill: var(--accent); }
-.map-node rect { fill: #1a2126; stroke: #52616b; }
-.map-node text { fill: var(--text); font: 600 15px system-ui, sans-serif; }
-.map-node.active rect { fill: #2d3824; stroke: var(--accent); }
-.map-node.active text { fill: var(--accent); }
+.map-node { transition: opacity .3s; }
+.map-node .body { fill: #1a2126; stroke: color-mix(in srgb, var(--tone) 45%, #3a454d); stroke-width: 1.2; }
+.map-node .accent { fill: var(--tone); }
+.map-node .label { fill: var(--text); font: 650 14px system-ui, sans-serif; }
+.map-node .sublabel { fill: #93a0a8; font: 400 11px ui-monospace, monospace; }
+.map-node.hub .body { fill: #221d2e; stroke-width: 1.6; }
+.map-node.hub .label { font-size: 15.5px; }
+.map-node.dim { opacity: .3; }
+.map-node.active .body { fill: color-mix(in srgb, var(--tone) 16%, #1a2126); stroke: var(--accent); stroke-width: 2; }
+.map-node.active .label { fill: var(--accent); }
+.timeline { flex: 1 1 100%; display: flex; gap: .5rem; margin-bottom: .35rem; }
+.tl-phase { flex: 1 1 0; min-width: 0; }
+.tl-label { display: block; font: 600 .72rem/1.4 ui-monospace, monospace; color: #7d8a92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: .35rem; }
+.tl-phase.current .tl-label { color: var(--accent); }
+.tl-steps { display: flex; gap: 3px; }
+.tl-step { flex: 1; height: 8px; padding: 0; border: 0; border-radius: 3px; background: #2a3238; position: relative; overflow: hidden; }
+.tl-step:hover:not(:disabled) { background: #3a454d; }
+.tl-fill { position: absolute; inset: 0; width: 0; background: var(--accent); border-radius: inherit; }
+.tl-step.done .tl-fill { width: 100%; opacity: .45; }
+.tl-step.current .tl-fill { width: 100%; }
+.timeline.playing .tl-step.current .tl-fill { animation: tl-fill var(--step-ms, 4500ms) linear forwards; }
+@keyframes tl-fill { from { width: 0; } to { width: 100%; } }
 .diagram-bar { justify-content: flex-start; }
 select { appearance: none; border: 1px solid var(--line); border-radius: .4rem; padding: .4rem 2rem .4rem .65rem; font: inherit; color: var(--text); background: linear-gradient(45deg, transparent 50%, var(--accent) 50%) right 16px center / 5px 5px no-repeat, linear-gradient(135deg, var(--accent) 50%, transparent 50%) right 11px center / 5px 5px no-repeat, #1e2529; }
 pre { padding: .7rem; background: var(--bg); border-radius: .4rem; white-space: pre-wrap; }
@@ -84,4 +112,5 @@ article h3, .links { margin-top: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .packet { display: none; }
+  .timeline.playing .tl-step.current .tl-fill { animation: none; }
 }

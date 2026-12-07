@@ -77,9 +77,18 @@ button[aria-pressed="true"], .play { color: #151b0b; background: var(--accent); 
 .map-node.dim { opacity: .3; }
 .map-node.active .body { fill: color-mix(in srgb, var(--tone) 16%, #1a2126); stroke: var(--accent); stroke-width: 2; }
 .map-node.active .label { fill: var(--accent); }
-.dots { display: flex; gap: .4rem; margin-top: .75rem; }
-.dot { width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 50%; font: 700 .8rem ui-monospace, monospace; color: var(--muted); }
-.dot[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: #151b0b; }
+.timeline { flex: 1 1 100%; display: flex; gap: .5rem; margin-bottom: .35rem; }
+.tl-phase { flex: 1 1 0; min-width: 0; }
+.tl-label { display: block; font: 600 .72rem/1.4 ui-monospace, monospace; color: #7d8a92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: .35rem; }
+.tl-phase.current .tl-label { color: var(--accent); }
+.tl-steps { display: flex; gap: 3px; }
+.tl-step { flex: 1; height: 8px; padding: 0; border: 0; border-radius: 3px; background: #2a3238; position: relative; overflow: hidden; }
+.tl-step:hover:not(:disabled) { background: #3a454d; }
+.tl-fill { position: absolute; inset: 0; width: 0; background: var(--accent); border-radius: inherit; }
+.tl-step.done .tl-fill { width: 100%; opacity: .45; }
+.tl-step.current .tl-fill { width: 100%; }
+.timeline.playing .tl-step.current .tl-fill { animation: tl-fill var(--step-ms, 4500ms) linear forwards; }
+@keyframes tl-fill { from { width: 0; } to { width: 100%; } }
 .diagram-bar { justify-content: flex-start; }
 select { appearance: none; border: 1px solid var(--line); border-radius: .4rem; padding: .4rem 2rem .4rem .65rem; font: inherit; color: var(--text); background: linear-gradient(45deg, transparent 50%, var(--accent) 50%) right 16px center / 5px 5px no-repeat, linear-gradient(135deg, var(--accent) 50%, transparent 50%) right 11px center / 5px 5px no-repeat, #1e2529; }
 pre { padding: .7rem; background: var(--bg); border-radius: .4rem; white-space: pre-wrap; }
@@ -103,4 +112,5 @@ article h3, .links { margin-top: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .packet { display: none; }
+  .timeline.playing .tl-step.current .tl-fill { animation: none; }
 }

@@ -99,7 +99,6 @@ const jump = document.querySelector("#jump");
 const counter = document.querySelector("#counter");
 const title = document.querySelector("#step-title");
 const description = document.querySelector("#step-description");
-const dots = document.querySelector("#dots");
 const previous = document.querySelector("#prev");
 const next = document.querySelector("#next");
 const play = document.querySelector("#play");
@@ -203,22 +202,36 @@ function phaseMembers(phase) {
   return { nodes, links };
 }
 
-function renderDots(step) {
-  dots.replaceChildren();
-  const first = steps.findIndex(s => s.phase === step.phase);
-  sections[step.phase].steps.forEach(([, , stepTitle], number) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = "dot";
-    dot.textContent = number + 1;
-    dot.setAttribute("aria-label", `Step ${number + 1}: ${stepTitle}`);
-    if (number === step.number) dot.setAttribute("aria-current", "step");
-    dot.addEventListener("click", () => {
-      stop();
-      index = first + number;
-      render();
-    });
-    dots.append(dot);
+const STEP_MS = 4500;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const timeline = document.querySelector("#timeline");
+const segments = [];
+const phaseLabels = new Map();
+
+// One segment per step, grouped by phase. Click any segment to jump there.
+for (const [phase, section] of Object.entries(sections)) {
+  const group = document.createElement("div");
+  group.className = "tl-phase";
+  group.style.flexGrow = section.steps.length;
+  const label = document.createElement("span");
+  label.className = "tl-label";
+  label.textContent = section.label;
+  const row = document.createElement("div");
+  row.className = "tl-steps";
+  group.append(label, row);
+  timeline.append(group);
+  phaseLabels.set(phase, group);
+  section.steps.forEach(([, , stepTitle], number) => {
+    const position = steps.findIndex(s => s.phase === phase) + number;
+    const segment = document.createElement("button");
+    segment.type = "button";
+    segment.className = "tl-step";
+    segment.title = `${section.label} ${number + 1}: ${stepTitle}`;
+    segment.setAttribute("aria-label", segment.title);
+    segment.append(Object.assign(document.createElement("span"), { className: "tl-fill" }));
+    segment.addEventListener("click", () => go(position));
+    row.append(segment);
+    segments.push(segment);
   });
 }
 
@@ -226,7 +239,7 @@ function render() {
   const step = steps[index];
   const { nodes, links } = phaseMembers(step.phase);
   jump.value = step.phase;
-  counter.textContent = `${sections[step.phase].label} · Step ${step.number + 1} of ${sections[step.phase].steps.length}`;
+  counter.textContent = `${sections[step.phase].label} · Step ${step.number + 1} of ${sections[step.phase].steps.length} · ${index + 1}/${steps.length}`;
   title.textContent = step.title;
   description.textContent = `${participants[step.from][0]} → ${participants[step.to][0]}. ${step.description}`;
   for (const [id, node] of nodeElements) {
@@ -237,45 +250,54 @@ function render() {
   const d = connection(step.from, step.to);
   activePath.setAttribute("d", d);
   motion.setAttribute("path", d);
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) motion.beginElement();
-  renderDots(step);
-  previous.disabled = index === 0;
-  next.disabled = index === steps.length - 1;
-  play.textContent = timer !== null ? "Pause" : next.disabled ? "Replay" : "Play";
+  if (!reducedMotion) motion.beginElement();
+  segments.forEach((segment, i) => {
+    segment.classList.toggle("done", i < index);
+    segment.classList.remove("current");
+    if (i === index) {
+      void segment.offsetWidth; // restart the fill animation
+      segment.classList.add("current");
+      segment.setAttribute("aria-current", "step");
+    } else {
+      segment.removeAttribute("aria-current");
+    }
+  });
+  for (const [phase, group] of phaseLabels) group.classList.toggle("current", phase === step.phase);
+  timeline.classList.toggle("playing", timer !== null);
+  timeline.style.setProperty("--step-ms", `${STEP_MS}ms`);
+  play.textContent = timer !== null ? "Pause" : "Play";
+}
+
+// Runs continuously: after the last step it starts over from the first.
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    index = (index + 1) % steps.length;
+    schedule();
+    render();
+  }, STEP_MS);
 }
 
 function stop() {
-  clearInterval(timer);
+  clearTimeout(timer);
   timer = null;
 }
 
-jump.addEventListener("change", () => {
-  stop();
-  index = steps.findIndex(step => step.phase === jump.value);
+// Jumping keeps the current play state: if it is running, it continues from the new step.
+function go(position) {
+  index = (position + steps.length) % steps.length;
+  if (timer !== null) schedule();
   render();
-});
-previous.addEventListener("click", () => {
-  stop();
-  index -= 1;
-  render();
-});
-next.addEventListener("click", () => {
-  stop();
-  index += 1;
-  render();
-});
+}
+
+jump.addEventListener("change", () => go(steps.findIndex(step => step.phase === jump.value)));
+previous.addEventListener("click", () => go(index - 1));
+next.addEventListener("click", () => go(index + 1));
 play.addEventListener("click", () => {
-  if (timer !== null) {
-    stop();
-  } else {
-    if (next.disabled) index = 0;
-    timer = setInterval(() => {
-      index += 1;
-      if (index === steps.length - 1) stop();
-      render();
-    }, 4500);
-  }
+  if (timer !== null) stop();
+  else schedule();
   render();
 });
 
+if (!reducedMotion) schedule();
 render();

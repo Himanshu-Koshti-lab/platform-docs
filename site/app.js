@@ -1,20 +1,59 @@
-const participants = {
-  agent: ["pgaas-agent", 96, 112],
-  pg: ["PGaas", 96, 232],
-  secret: ["Kubernetes Secret", 286, 112],
-  vault: ["Vault Manager", 480, 112],
-  app: ["orders-service", 480, 232],
-  db: ["PostgreSQL", 286, 232],
-  client: ["API client", 480, 348],
-  prom: ["Prometheus", 678, 112],
-  alloy: ["Alloy", 678, 232],
-  loki: ["Loki", 866, 232],
-  grafana: ["Grafana", 866, 112],
-  team: ["Release team", 96, 448],
-  release: ["RPaaS", 286, 448],
-  now: ["ServiceNow", 678, 448],
-  prod: ["Production", 866, 448],
+// Interactive architecture map for the landing page.
+// Nodes are coloured by the platform they belong to. Every connection has its own path,
+// so no two edges share a line. The current phase stays bright and the rest of the map dims.
+
+const groups = {
+  pgaas: { label: "PGaas" },
+  app: { label: "Your app (kind)" },
+  vault: { label: "Vault Manager" },
+  mon: { label: "Monitoring" },
+  release: { label: "Release" },
 };
+
+// id: [label, sublabel, group, x, y]
+const participants = {
+  pg: ["PGaas", "registry + console", "pgaas", 100, 130],
+  agent: ["pgaas-agent", "next to the app", "pgaas", 310, 130],
+  secret: ["Kubernetes Secret", "orders-service-db", "app", 545, 130],
+  vault: ["Vault Manager", "secrets API", "vault", 790, 130],
+  db: ["PostgreSQL", "orders-service-dev", "pgaas", 310, 290],
+  app: ["orders-service", "Node.js / Express · :3001", "app", 545, 290],
+  prom: ["Prometheus", "scrapes /metrics", "mon", 790, 290],
+  grafana: ["Grafana", "dashboards", "mon", 1005, 290],
+  client: ["API client", "HTTP", "app", 545, 420],
+  alloy: ["Alloy", "collects logs", "mon", 790, 420],
+  loki: ["Loki", "stores logs", "mon", 1005, 420],
+  team: ["Release team", "owner + 2 approvers", "release", 100, 545],
+  release: ["RPaaS", "release page", "release", 310, 545],
+  now: ["ServiceNow", "RFC", "release", 545, 545],
+  prod: ["Production", "prod environment", "release", 790, 545],
+};
+
+const W = 158;
+const H = 50;
+const APP_W = 186;
+const APP_H = 58;
+const size = id => (id === "app" ? [APP_W, APP_H] : [W, H]);
+
+// Each edge leaves and enters at a fixed side (and offset along that side), so lines never merge.
+// [a, b, sideA, offsetA, sideB, offsetB, route?]
+const edgeSpecs = [
+  ["agent", "pg", "left", 0, "right", 0],
+  ["pg", "db", "bottom", 0, "left", 0],
+  ["agent", "secret", "right", 0, "left", 0],
+  ["secret", "app", "bottom", 0, "top", -30],
+  ["app", "vault", "top", 45, "left", 0],
+  ["client", "app", "top", 0, "bottom", 0],
+  ["app", "db", "left", 0, "right", 0],
+  ["prom", "app", "left", 0, "right", 0],
+  ["app", "alloy", "bottom", 55, "left", 0],
+  ["alloy", "loki", "right", 0, "left", 0],
+  ["grafana", "prom", "left", 0, "right", 0],
+  ["grafana", "loki", "bottom", 0, "top", 0],
+  ["team", "release", "right", 0, "left", 0],
+  ["release", "now", "right", 0, "left", 0],
+  ["team", "prod", "bottom", 0, "bottom", 0, "below"],
+];
 
 const sections = {
   database: { label: "PGaas provisioning", steps: [
@@ -52,7 +91,7 @@ const sections = {
 };
 
 const steps = Object.entries(sections).flatMap(([phase, section]) =>
-  section.steps.map(([from, to, title, description]) => ({ phase, from, to, title, description }))
+  section.steps.map(([from, to, title, description], number) => ({ phase, number, from, to, title, description }))
 );
 
 const svg = document.querySelector("#system-map");
@@ -60,13 +99,12 @@ const jump = document.querySelector("#jump");
 const counter = document.querySelector("#counter");
 const title = document.querySelector("#step-title");
 const description = document.querySelector("#step-description");
+const dots = document.querySelector("#dots");
 const previous = document.querySelector("#prev");
 const next = document.querySelector("#next");
 const play = document.querySelector("#play");
 const nodeElements = new Map();
-const edges = new Map();
-const width = 156;
-const height = 46;
+const edgeElements = new Map();
 let index = 0;
 let timer = null;
 
@@ -77,61 +115,130 @@ function graphic(name, attributes, parent) {
   return element;
 }
 
-function edgeKey(from, to) {
-  return [from, to].sort().join(":");
+const edgeKey = (a, b) => [a, b].sort().join(":");
+const directions = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] };
+
+function anchor(id, side, offset) {
+  const [, , , x, y] = participants[id];
+  const [w, h] = size(id);
+  const [dx, dy] = directions[side];
+  return { x: x + dx * w / 2 + (dy ? offset : 0), y: y + dy * h / 2 + (dx ? offset : 0), dx, dy };
 }
+
+function curve(start, end) {
+  const distance = Math.hypot(end.x - start.x, end.y - start.y);
+  const pull = Math.max(24, distance * 0.42);
+  const c1 = [start.x + start.dx * pull, start.y + start.dy * pull];
+  const c2 = [end.x + end.dx * pull, end.y + end.dy * pull];
+  return `M ${start.x} ${start.y} C ${c1} ${c2} ${end.x} ${end.y}`;
+}
+
+// Route below the release lane, with rounded corners.
+function below(start, end) {
+  const floor = 612;
+  const r = 14;
+  const toward = Math.sign(end.x - start.x);
+  return `M ${start.x} ${start.y} V ${floor - r} Q ${start.x} ${floor} ${start.x + toward * r} ${floor}` +
+    ` H ${end.x - toward * r} Q ${end.x} ${floor} ${end.x} ${floor - r} V ${end.y}`;
+}
+
+const specs = new Map(edgeSpecs.map(spec => [edgeKey(spec[0], spec[1]), spec]));
 
 function connection(from, to) {
-  const [, x, y] = participants[from];
-  const [, destX, destY] = participants[to];
-  if (from === "team" && to === "prod") {
-    return `M ${x} ${y + height / 2} V 491 H ${destX} V ${destY + height / 2}`;
-  }
-  if (x === destX) {
-    const direction = Math.sign(destY - y);
-    return `M ${x} ${y + direction * height / 2} V ${destY - direction * height / 2}`;
-  }
-  const direction = Math.sign(destX - x);
-  const startX = x + direction * width / 2;
-  if (y === destY) return `M ${startX} ${y} H ${destX - direction * width / 2}`;
-  const vertical = Math.sign(destY - y);
-  const enterY = destY - vertical * height / 2;
-  const enterX = destX - direction * 45;
-  return `M ${x} ${y + vertical * height / 2} V ${(y + destY) / 2} H ${enterX} V ${enterY}`;
+  const [a, b, sideA, offsetA, sideB, offsetB, route] = specs.get(edgeKey(from, to));
+  let start = anchor(a, sideA, offsetA);
+  let end = anchor(b, sideB, offsetB);
+  if (from !== a) [start, end] = [end, start];
+  return route === "below" ? below(start, end) : curve(start, end);
 }
 
+// Lanes and legend
+const lanes = graphic("g", { class: "lanes" }, svg);
+graphic("rect", { x: 8, y: 72, width: 1084, height: 400, rx: 14, class: "lane" }, lanes);
+graphic("text", { x: 24, y: 94, class: "lane-label" }, lanes).textContent = "RUNTIME · KIND CLUSTER";
+graphic("rect", { x: 8, y: 490, width: 1084, height: 142, rx: 14, class: "lane" }, lanes);
+graphic("text", { x: 24, y: 512, class: "lane-label" }, lanes).textContent = "RELEASE";
+
+const legend = graphic("g", { class: "legend" }, svg);
+let legendX = 12;
+for (const [id, { label }] of Object.entries(groups)) {
+  const item = graphic("g", { class: `legend-item tone-${id}`, transform: `translate(${legendX} 30)` }, legend);
+  graphic("rect", { x: 0, y: -7, width: 14, height: 14, rx: 4 }, item);
+  const text = graphic("text", { x: 22, y: 0, "dominant-baseline": "central" }, item);
+  text.textContent = label;
+  legendX += 22 + text.getComputedTextLength() + 26;
+}
+
+// Edges
 const definitions = graphic("defs", {}, svg);
-const arrow = graphic("marker", { id: "flow-arrow", viewBox: "0 0 10 10", refX: 10, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto" }, definitions);
+const arrow = graphic("marker", { id: "flow-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, definitions);
 graphic("path", { d: "M 0 0 L 10 5 L 0 10 Z", class: "arrow-head" }, arrow);
 const edgeLayer = graphic("g", { class: "map-edges" }, svg);
-for (const { from, to } of steps) {
-  const key = edgeKey(from, to);
-  if (!edges.has(key)) edges.set(key, graphic("path", { d: connection(from, to) }, edgeLayer));
+for (const [a, b] of edgeSpecs) {
+  edgeElements.set(edgeKey(a, b), graphic("path", { d: connection(a, b) }, edgeLayer));
 }
 const activePath = graphic("path", { class: "active-path", "marker-end": "url(#flow-arrow)" }, svg);
 const packet = graphic("circle", { class: "packet", r: 5 }, svg);
 const motion = graphic("animateMotion", { dur: "1.4s", begin: "indefinite", fill: "freeze" }, packet);
 
-for (const [name, [label, x, y]] of Object.entries(participants)) {
-  const node = graphic("g", { class: "map-node" }, svg);
-  graphic("rect", { x: x - width / 2, y: y - height / 2, width, height, rx: 8 }, node);
-  graphic("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" }, node).textContent = label;
-  nodeElements.set(name, node);
+// Nodes
+for (const [id, [label, sublabel, group, x, y]] of Object.entries(participants)) {
+  const [w, h] = size(id);
+  const node = graphic("g", { class: `map-node tone-${group}${id === "app" ? " hub" : ""}` }, svg);
+  graphic("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 9, class: "body" }, node);
+  graphic("rect", { x: x - w / 2, y: y - h / 2 + 9, width: 4, height: h - 18, rx: 2, class: "accent" }, node);
+  graphic("text", { x: x - w / 2 + 16, y: y - 7, class: "label", "dominant-baseline": "central" }, node).textContent = label;
+  graphic("text", { x: x - w / 2 + 16, y: y + 11, class: "sublabel", "dominant-baseline": "central" }, node).textContent = sublabel;
+  nodeElements.set(id, node);
+}
+
+function phaseMembers(phase) {
+  const nodes = new Set();
+  const links = new Set();
+  for (const [from, to] of sections[phase].steps) {
+    nodes.add(from);
+    nodes.add(to);
+    links.add(edgeKey(from, to));
+  }
+  return { nodes, links };
+}
+
+function renderDots(step) {
+  dots.replaceChildren();
+  const first = steps.findIndex(s => s.phase === step.phase);
+  sections[step.phase].steps.forEach(([, , stepTitle], number) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "dot";
+    dot.textContent = number + 1;
+    dot.setAttribute("aria-label", `Step ${number + 1}: ${stepTitle}`);
+    if (number === step.number) dot.setAttribute("aria-current", "step");
+    dot.addEventListener("click", () => {
+      stop();
+      index = first + number;
+      render();
+    });
+    dots.append(dot);
+  });
 }
 
 function render() {
   const step = steps[index];
+  const { nodes, links } = phaseMembers(step.phase);
   jump.value = step.phase;
-  counter.textContent = `${sections[step.phase].label} · Step ${index + 1} of ${steps.length}`;
+  counter.textContent = `${sections[step.phase].label} · Step ${step.number + 1} of ${sections[step.phase].steps.length}`;
   title.textContent = step.title;
   description.textContent = `${participants[step.from][0]} → ${participants[step.to][0]}. ${step.description}`;
-  for (const [name, node] of nodeElements) {
-    node.classList.toggle("active", name === step.from || name === step.to);
+  for (const [id, node] of nodeElements) {
+    node.classList.toggle("active", id === step.from || id === step.to);
+    node.classList.toggle("dim", !nodes.has(id));
   }
+  for (const [key, edge] of edgeElements) edge.classList.toggle("in-phase", links.has(key));
   const d = connection(step.from, step.to);
   activePath.setAttribute("d", d);
   motion.setAttribute("path", d);
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) motion.beginElement();
+  renderDots(step);
   previous.disabled = index === 0;
   next.disabled = index === steps.length - 1;
   play.textContent = timer !== null ? "Pause" : next.disabled ? "Replay" : "Play";

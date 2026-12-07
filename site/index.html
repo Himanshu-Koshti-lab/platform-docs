@@ -42,9 +42,9 @@
         <div class="stage">
           <p class="eyebrow">ORDERS SERVICE · NODE.JS / EXPRESS · KIND</p>
           <div class="map-scroll" tabindex="0" role="region" aria-label="System diagram. Scroll horizontally on narrow screens.">
-            <svg id="system-map" viewBox="0 0 960 502" role="img" aria-labelledby="map-title map-desc">
+            <svg id="system-map" viewBox="0 0 1100 640" role="img" aria-labelledby="map-title map-desc">
               <title id="map-title">Orders service architecture</title>
-              <desc id="map-desc">One map for database provisioning, Vault startup, API requests, observability and production releases. The active connection is highlighted and described below.</desc>
+              <desc id="map-desc">One map for database provisioning, Vault startup, API requests, observability and production releases. Components are coloured by platform. The current phase stays bright, the active connection is highlighted and described below.</desc>
             </svg>
           </div>
           <noscript><p>Enable JavaScript to play the diagrams, or read the <a href="../docs/app-integration-flow.md">integration guide</a>.</p></noscript>
@@ -54,6 +54,7 @@
             <span class="counter" id="counter"></span>
             <h3 id="step-title">Startup</h3>
             <p id="step-description">Follow the database and secrets handoffs in kind.</p>
+            <div class="dots" id="dots" role="group" aria-label="Steps in this phase"></div>
           </div>
           <div class="controls" role="group" aria-label="Playback controls">
             <button type="button" id="prev">Previous</button>

@@ -65,14 +65,15 @@ Kubernetes namespaces can't be nested, so each group and environment gets one fl
 | Namespace | Labels | Runs |
 |---|---|---|
 | `infra-dev` | `group: infra`, `env: dev` | PGaas + its Postgres, Vault Manager, RPaaS (+ local ServiceNow); one per cluster: Red Skull and the monitoring stack |
-| `product-dev` | `group: product`, `env: dev` | TaskManager, and your product apps |
-| `infra-qa`, `infra-prod` | `group: infra`, `env: qa` / `prod` | PGaas + its Postgres, Vault Manager, RPaaS (qa: one replica each) |
-| `product-qa`, `product-prod` | `group: product`, `env: qa` / `prod` | TaskManager, and your product apps |
+| `product-dev` | `group: product`, `env: dev` | TaskManager, EDS, ERS, Falcon, and your product apps |
+
+kind runs **dev only**: the qa and prod namespaces were removed. Another environment would be `infra-<env>` +
+`product-<env>`, with an overlay per repo.
 
 - An app reaches the infra of **its own environment**: `pgaas.infra-<env>.svc.cluster.local:8090`,
   `postgres.infra-<env>.svc.cluster.local:5432`, `vault-manager.infra-<env>.svc:8080`.
 - **Environments can't reach each other.** Every namespace has the NetworkPolicy `allow-same-environment`: only pods of
-  namespaces with the same `env` label may connect. `product-dev` reaches `infra-dev`, never `infra-prod`.
+  namespaces with the same `env` label may connect. `product-dev` reaches `infra-dev`, and never another environment's.
   kubectl port-forward is not affected.
 - **Monitoring** (monitoring-infrastructure) runs once, in `infra-dev`, and covers every environment. Logs and
   container CPU/memory of every pod need nothing from an app. For app metrics, a pod opts in with the annotations
@@ -83,8 +84,7 @@ Kubernetes namespaces can't be nested, so each group and environment gets one fl
   (`PGAAS_REGISTRY_ENVIRONMENTS`). An app needs one registry entry and one token per environment.
 - **Quota:** each namespace has a ResourceQuota (infra: 4 Gi requested memory, 8 Gi limits, 30 pods; product: half)
   and container defaults for containers that set no requests or limits.
-- **Local ports** per environment: dev as in the port map above, qa +100, prod +200 (PGaas 8102 / 8202 / 8302; its
-  Postgres 15432 / 25432 / 35432). Red Skull (8091) and the monitoring stack (Grafana 8105, Prometheus 8106) are one per cluster, in `infra-dev`, and cover every environment.
+- **Local ports**: as in the port map above (PGaas 8102; its Postgres 15432). Red Skull (8091) and the monitoring stack (Grafana 8105, Prometheus 8106) are one per cluster, in `infra-dev`, and cover every environment.
 - Each repo deploys with Kustomize: `deploy/base/` (the same everywhere, no namespace) and `deploy/overlays/<env>/`
   (namespace and what differs). `make deploy ENV=dev` is the default; `make undeploy` keeps the shared namespace.
 - The namespace object is in every repo's overlay, identical, so whichever deploys first creates it.

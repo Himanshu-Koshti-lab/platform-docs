@@ -11,6 +11,10 @@ How to run any **Spring Boot** or **Node.js** project on top of four in-house pl
 
 Each platform's own README stays the reference for that platform. This repo is the glue: what to change in **your** project so it plugs into all four, and in what order.
 
+![Architecture of the four platforms and how an app plugs into them](site/screenshots/architecture.png)
+
+See all 1 screenshots on one page: [site/screenshots.md](site/screenshots.md).
+
 ```
 your app (orders-service)   Spring Boot :8081 / Node :3001
  │

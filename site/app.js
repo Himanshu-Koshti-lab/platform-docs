@@ -6,7 +6,6 @@ const groups = {
   pgaas: { label: "PGaas" },
   app: { label: "Your app (kind)" },
   vault: { label: "Vault Manager" },
-  mon: { label: "Monitoring" },
   release: { label: "Release" },
 };
 
@@ -18,11 +17,7 @@ const participants = {
   vault: ["Vault Manager", "secrets API", "vault", 790, 130],
   db: ["PostgreSQL", "orders-service-dev", "pgaas", 310, 290],
   app: ["orders-service", "Node.js / Express · :3001", "app", 545, 290],
-  prom: ["Prometheus", "scrapes /metrics", "mon", 790, 290],
-  grafana: ["Grafana", "dashboards", "mon", 1005, 290],
   client: ["API client", "HTTP", "app", 545, 420],
-  alloy: ["Alloy", "collects logs", "mon", 790, 420],
-  loki: ["Loki", "stores logs", "mon", 1005, 420],
   team: ["Release team", "owner + 2 approvers", "release", 100, 545],
   release: ["RPaaS", "release page", "release", 310, 545],
   now: ["ServiceNow", "RFC", "release", 545, 545],
@@ -45,11 +40,6 @@ const edgeSpecs = [
   ["app", "vault", "top", 45, "left", 0],
   ["client", "app", "top", 0, "bottom", 0],
   ["app", "db", "left", 0, "right", 0],
-  ["prom", "app", "left", 0, "right", 0],
-  ["app", "alloy", "bottom", 55, "left", 0],
-  ["alloy", "loki", "right", 0, "left", 0],
-  ["grafana", "prom", "left", 0, "right", 0],
-  ["grafana", "loki", "bottom", 0, "top", 0],
   ["team", "release", "right", 0, "left", 0],
   ["release", "now", "right", 0, "left", 0],
   ["team", "prod", "bottom", 0, "bottom", 0, "below"],
@@ -62,6 +52,7 @@ const sections = {
     ["pg", "agent", "Deliver signed credentials", "PGaas sends credentials to the callback URL recorded in its registry. The agent verifies the signed delivery."],
     ["agent", "secret", "Write the Kubernetes Secret", "The agent writes orders-service-db with DATABASE_URL, PG* and SPRING_DATASOURCE_* variables."],
     ["secret", "app", "Inject database connection settings", "Kubernetes supplies the Secret through envFrom. The kind configuration of the Node sample reads DATABASE_URL or PG*."],
+    ["pg", "db", "Inspect database activity", "PGaas uses a separate read-only connection to inspect sessions, tables and database health."],
   ] },
   vault: { label: "Vault startup", steps: [
     ["app", "vault", "Fetch application secrets", "The app calls POST /api/v1/secrets/fetch once at startup using its environment-specific client ID and secret. In kind, database credentials come from the Kubernetes Secret."],
@@ -73,19 +64,11 @@ const sections = {
     ["db", "app", "Return the query results", "PostgreSQL returns the matching row, or an empty result when the ID is absent."],
     ["app", "client", "Send the JSON response", "Express serializes the first row or returns JSON null when the order does not exist."],
   ] },
-  monitoring: { label: "Monitoring", steps: [
-    ["prom", "app", "Scrape GET /metrics", "Prometheus scrapes the Node application every 15 seconds."],
-    ["app", "alloy", "Collect structured logs", "Alloy reads JSON logs emitted by the application from configured stdout or files."],
-    ["alloy", "loki", "Forward logs", "Loki indexes the streams so the team can find the logs for orders-service."],
-    ["grafana", "prom", "Query metrics", "Grafana reads request-rate, latency and error metrics from Prometheus."],
-    ["grafana", "loki", "Query logs", "Grafana Explore reads logs from Loki for the selected app and time range."],
-    ["pg", "db", "Inspect database activity", "PGaas uses a separate read-only connection to inspect sessions, tables and database health."],
-  ] },
   release: { label: "Production release", steps: [
     ["team", "release", "Record the release and evidence", "The team creates a versioned release, records the rollback version and attaches DEV and QA evidence."],
     ["release", "now", "Raise the production RFC", "RPaaS creates the ServiceNow change request with the deployment plan, window and two approvers."],
     ["team", "release", "Approve and schedule", "Both approvers approve the change from the release page before the production deployment is scheduled."],
-    ["team", "prod", "Deploy and verify", "The team deploys in the approved window and checks Grafana, logs and PGaas."],
+    ["team", "prod", "Deploy and verify", "The team deploys in the approved window and checks the app, its logs and PGaas."],
     ["team", "release", "Close the RFC", "The release owner records the outcome and updates the application definition with the deployed version."],
   ] },
 };
@@ -153,9 +136,9 @@ function connection(from, to) {
 
 // Lanes and legend
 const lanes = graphic("g", { class: "lanes" }, svg);
-graphic("rect", { x: 8, y: 72, width: 1084, height: 400, rx: 14, class: "lane" }, lanes);
+graphic("rect", { x: 8, y: 72, width: 884, height: 400, rx: 14, class: "lane" }, lanes);
 graphic("text", { x: 24, y: 94, class: "lane-label" }, lanes).textContent = "RUNTIME · KIND CLUSTER";
-graphic("rect", { x: 8, y: 490, width: 1084, height: 142, rx: 14, class: "lane" }, lanes);
+graphic("rect", { x: 8, y: 490, width: 884, height: 142, rx: 14, class: "lane" }, lanes);
 graphic("text", { x: 24, y: 512, class: "lane-label" }, lanes).textContent = "RELEASE";
 
 const legend = graphic("g", { class: "legend" }, svg);

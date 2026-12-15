@@ -42,6 +42,7 @@ How to set it up: [PGaas §4, registry and pgaas-agent](docs/pgaas/README.md#4-g
 
 **Overview with charts:** [How an app uses the platforms](docs/app-integration-flow.md) — what your app gets, the onboarding order, the runtime flow, and where each step is written.
 
+0. **New machine?** Install what you need and run any app in kind with its PGaaS database: [Linux](docs/setup/linux.md) · [macOS](docs/setup/mac.md) · [Windows](docs/setup/windows.md)
 1. [Architecture and port map](docs/architecture.md) — what runs where, and which ports your app must avoid
 2. [Start the platforms](docs/getting-started.md) — bring up all four locally
 3. Onboard your project, end to end:
@@ -60,6 +61,7 @@ How to set it up: [PGaas §4, registry and pgaas-agent](docs/pgaas/README.md#4-g
 ```
 platform-docs/
 ├── docs/                     guides: what to do, in what order, and why  (index: docs/README.md)
+│   ├── setup/                linux.md  mac.md  windows.md   (new machine → kind → PGaaS → any app)
 │   ├── architecture.md  getting-started.md  troubleshooting.md
 │   ├── onboarding/           springboot.md  node.md  checklist.md   (all four platforms, end to end)
 │   ├── vault/                README.md  setup.md  troubleshooting.md  onboarding.md

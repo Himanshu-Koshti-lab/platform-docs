@@ -4,6 +4,7 @@
 
 | | |
 |---|---|
+| [setup/linux.md](setup/linux.md) · [setup/mac.md](setup/mac.md) · [setup/windows.md](setup/windows.md) | New machine: what to install by hand, the kind cluster, PGaaS, and running any app on its own |
 | [app-integration-flow.md](app-integration-flow.md) | Charts: what your app gets, onboarding order, runtime flow, and where each step is written |
 | [architecture.md](architecture.md) | What each platform does for your app, the port map, Docker vs host |
 | [getting-started.md](getting-started.md) | Clone and start the four platforms, in order |

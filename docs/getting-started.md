@@ -1,5 +1,7 @@
 # Start the platforms
 
+On a new machine, install the tools first: [Linux](setup/linux.md) · [macOS](setup/mac.md) · [Windows](setup/windows.md). Those guides also run everything in the kind cluster instead.
+
 You need Docker with Compose (your user in the `docker` group), Java 25+ and Node 20+ (vault-manager itself needs Java 21+).
 
 Clone the four platforms next to each other — every path in these docs assumes this layout:

@@ -1,20 +1,31 @@
-# pgaas-agent for orders-service: gets the app's database from PGaas and writes it to the Secret "orders-service-db".
-# Copy into your app's deploy/ folder and replace orders-service with your app. Product apps run in product-<env>
-# (here product-dev) and reach the PGaas of the same environment in infra-<env> (docs/architecture.md#namespaces-in-kind).
+# pgaas-agent for orders-service, as a SIDECAR in the app's own pod: gets the app's database from PGaas and writes it
+# to the Secret "orders-service-db", which the app reads as environment variables. No code change in the app.
+#
+# Copy into your app's deploy/ folder, replace orders-service with your app (and its image and port), or merge the
+# marked parts into the Deployment you already have. Product apps run in product-<env> (here product-dev), infra apps
+# in infra-<env>; both reach the PGaas of the same environment in infra-<env> (docs/architecture.md#namespaces-in-kind).
+# This is the layout EDS, ERS, Falcon, Heimdall, TaskManager, RPaaS and vault-manager use. (Red Skull keeps a separate
+# agent Deployment: its own pod needs a cluster-wide service account, and a pod has only one.)
 # Reference: https://github.com/Himanshu-Koshti-lab/PGaas/tree/main/agent
+# Step by step: docs/pgaas/onboarding-walkthrough.md
 #
 # 1. PGaas lets it in because registry/databases.json in the PGaas repo lists (see registry-entry.json)
 #      {"app": "orders-service", "env": "dev", "url": "http://orders-service-pgaas-agent.product-dev.svc.cluster.local:8080"}
-# 2. It proves who it is with the app token a PGaas admin issued (Registry screen), kept in the Secret
-#    "orders-service-pgaas-token", key PGAAS_TOKEN.
-# 3. PGaas creates orders-service-dev-host-request-db and POSTs the credentials, signed, to the url above.
-# 4. Your app reads them with  envFrom: [{secretRef: {name: orders-service-db}}]
+# 2. It proves who it is with the app token a PGaas admin issued, kept in the Secret "orders-service-pgaas-token",
+#    key PGAAS_TOKEN (create it before deploying; the pod cannot start without it).
+# 3. PGaas creates orders-service-dev-host-request-db and POSTs the credentials, signed, to the url above, which
+#    reaches the sidecar through the Service below.
+# 4. The sidecar writes Secret orders-service-db; Kubernetes retries the app container until it exists.
+#
+# Needs Kubernetes 1.29+ (native sidecars: an init container with restartPolicy: Always). kind is fine.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: orders-service-pgaas-agent
   namespace: product-dev
   labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
+# No token mounted by default: the Deployment mounts one into the agent container only, so the app has none.
+automountServiceAccountToken: false
 ---
 # It may write only the one Secret. "create" cannot be limited to a name in Kubernetes RBAC, so it can create
 # Secrets in this namespace, but only read and change orders-service-db.
@@ -41,6 +52,7 @@ roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: orders-service-
 subjects:
   - {kind: ServiceAccount, name: orders-service-pgaas-agent, namespace: product-dev}
 ---
+# The address in the PGaas registry. It selects the APP's pods (the agent lives in them) and reaches the sidecar's port.
 apiVersion: v1
 kind: Service
 metadata:
@@ -48,52 +60,69 @@ metadata:
   namespace: product-dev
   labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
 spec:
-  selector: {app.kubernetes.io/name: orders-service-pgaas-agent}
+  selector: {app.kubernetes.io/name: orders-service}
+  # Route to the agent even while the pod is not Ready: the app only becomes Ready after the agent has written the
+  # Secret it needs, so on a first install a Service of ready pods only would never let PGaas deliver.
+  publishNotReadyAddresses: true
   ports:
     - name: http
       port: 8080
-      targetPort: http
+      targetPort: agent
 ---
+# Your app's Deployment. The parts marked ▶ are what pgaas-agent adds; the rest is a plain example app.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: orders-service-pgaas-agent
+  name: orders-service
   namespace: product-dev
-  labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
+  labels: {app.kubernetes.io/name: orders-service, app.kubernetes.io/part-of: orders-service}
 spec:
   replicas: 1
   selector:
-    matchLabels: {app.kubernetes.io/name: orders-service-pgaas-agent}
+    matchLabels: {app.kubernetes.io/name: orders-service}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: orders-service-pgaas-agent, app.kubernetes.io/part-of: orders-service}
+      labels: {app.kubernetes.io/name: orders-service, app.kubernetes.io/part-of: orders-service}
     spec:
-      serviceAccountName: orders-service-pgaas-agent
+      # ▶ No Docker-link style variables (PGAAS_PORT=tcp://..., ORDERS_SERVICE_PORT=...) for every Service in the
+      #   namespace: they can override the agent's and the app's own settings.
       enableServiceLinks: false
+      # ▶ The pod runs as the agent's service account, but no token is mounted for the whole pod: only the agent
+      #   container gets one (volume agent-sa below). The app never talks to the Kubernetes API.
+      serviceAccountName: orders-service-pgaas-agent
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
         seccompProfile: {type: RuntimeDefault}
-      containers:
-        - name: agent
-          image: pgaas-agent:0.13.0
-          imagePullPolicy: IfNotPresent   # `make agent-image` in PGaas 0.13.0 builds and loads this tag; the agent is the same as 0.11.0, so that tag works too
+      # ▶ The sidecar: an init container that keeps running (restartPolicy: Always). It starts before the app and
+      #   lives as long as the pod.
+      initContainers:
+        - name: pgaas-agent
+          image: pgaas-agent:0.11.0
+          # Loaded into kind by `make agent-image` in ~/Work/PGaas (it tags the PGaas version, e.g. pgaas-agent:1.3.0;
+          # the agent is unchanged since 0.11.0, which the apps above use, so either tag works).
+          imagePullPolicy: IfNotPresent
+          restartPolicy: Always
           ports:
-            - name: http
-              containerPort: 8080
+            - name: agent
+              containerPort: 9080   # not 8080: the agent shares the pod's network with the app, and 8080 is a common app port
           env:
             - {name: PGAAS_APP, value: orders-service}
             - {name: PGAAS_ENV, value: dev}
             - {name: PGAAS_URL, value: "http://pgaas.infra-dev.svc.cluster.local:8090"}
             - {name: SECRET_NAME, value: orders-service-db}
+            - {name: PORT, value: "9080"}
             - name: PGAAS_TOKEN
               valueFrom: {secretKeyRef: {name: orders-service-pgaas-token, key: PGAAS_TOKEN}}
+          volumeMounts:
+            - {name: agent-sa, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
           readinessProbe:
-            httpGet: {path: /healthz, port: http}
+            httpGet: {path: /healthz, port: agent}
             periodSeconds: 10
           livenessProbe:
-            httpGet: {path: /healthz, port: http}
+            httpGet: {path: /healthz, port: agent}
             periodSeconds: 30
           resources:
             requests: {cpu: 10m, memory: 32Mi}
@@ -102,3 +131,28 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
+      containers:
+        - name: orders-service
+          image: orders-service:1.0.0        # your app
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            # ▶ SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD, DATABASE_URL and PG*, written by the sidecar.
+            - secretRef: {name: orders-service-db}
+          resources:
+            requests: {cpu: 25m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        # ▶ The agent's service account token, CA and namespace: what Kubernetes mounts by default, here for one
+        #   container only.
+        - name: agent-sa
+          projected:
+            sources:
+              - serviceAccountToken: {path: token, expirationSeconds: 3607}
+              - configMap: {name: kube-root-ca.crt, items: [{key: ca.crt, path: ca.crt}]}
+              - downwardAPI: {items: [{path: namespace, fieldRef: {fieldPath: metadata.namespace}}]}

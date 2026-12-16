@@ -27,7 +27,7 @@ your app (orders-service)   Spring Boot :8081 / Node :3001
 In kind, the app's database comes from PGaas instead of its own Postgres:
 
 ```
-pgaas-agent (next to your app) ──app token──▶ PGaas :8102 ──creates──▶ <app>-<env>-host-request-db
+pgaas-agent (sidecar in your app's pod) ──app token──▶ PGaas :8102 ──creates──▶ <app>-<env>-host-request-db
 pgaas-agent ◀── signed credentials, only to the url in registry/databases.json ── PGaas
 your app ◀── envFrom: Secret <app>-db  (SPRING_DATASOURCE_* · DATABASE_URL · PG*)
 ```

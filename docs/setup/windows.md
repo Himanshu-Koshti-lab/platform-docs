@@ -129,7 +129,7 @@ Every app gets its database from PGaaS, so it goes in before anything else.
 cd ~/Work/PGaas
 make cnpg-operator     # once per cluster: the operator that runs Postgres (leader + standby)
 make deploy            # build → load into kind → secrets → Postgres → PGaaS, in namespace infra-dev
-make agent-image       # pgaas-agent image, which every app runs next to itself
+make agent-image       # pgaas-agent image, which every app runs as a sidecar in its pod
 make admin-password    # the password for login "admin"; keep it in a password manager
 make port-forward      # leave running: http://localhost:8102
 ```
@@ -175,7 +175,7 @@ Monitoring needs no token (`make deploy`, then `make port-forward`; `make grafan
 
 What the database step does: pgaas-agent beside the app asks PGaaS with the token, PGaaS creates
 `<app>-dev-host-request-db`, and the agent writes the Secret `<app>-db`, which the app reads as environment variables.
-Watch it with `kubectl -n <namespace> logs deploy/<app>-pgaas-agent` or on the Registry screen (database
+Watch it with `kubectl -n <namespace> logs deploy/<app> -c pgaas-agent` or on the Registry screen (database
 **Ready**, delivery **Delivered**).
 
 ## 8. Your own app
@@ -184,7 +184,7 @@ Watch it with `kubectl -n <namespace> logs deploy/<app>-pgaas-agent` or on the R
    `{"app": "<app>", "env": "dev", "url": "http://<app>-pgaas-agent.product-dev.svc.cluster.local:8080"}`.
 2. After the merge, an admin issues the token (step 6). Store it in `product-dev` as `<app>-pgaas-token`.
 3. Copy [`code/pgaas/pgaas-agent.yaml`](../../code/pgaas/pgaas-agent.yaml) into your `deploy/` and rename
-   `orders-service` to your app.
+   `orders-service` to your app: it adds the agent as a sidecar to your app's Deployment (merge the ▶ parts into yours).
 4. Add `envFrom: [{secretRef: {name: <app>-db}}]` to your container, then build, `kind load docker-image`, and apply.
 
 The full walkthrough: [PGaaS §4](../pgaas/README.md#4-get-a-database-from-the-registry-kubernetes), and

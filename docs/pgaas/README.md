@@ -145,6 +145,8 @@ psql "postgresql://orders-service-dev-host-request-db@localhost:15432/orders-ser
 
 Removing your registry entry stops new requests and deliveries; it does not drop the database. To empty it or drop it, ask a PGaas admin to **wipe** (keeps database, login and password) or **delete** it (the next request creates a new, empty database; restart your app then). Neither can be undone.
 
+Step by step with the sidecar layout, the token by hand or by script, and what to do when it is stuck: [onboarding-walkthrough.md](onboarding-walkthrough.md) (worked example: Heimdall).
+
 No agent, or not in Kubernetes? The app can call the API and receive the signed POST itself: see the [registry guide](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/registry/README.md), with signature checks for Spring Boot and Node.js. The whole flow with diagrams, failures and retries: [database-setup.md](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/docs/database-setup.md).
 
 ## 5. Or ask an admin to create one

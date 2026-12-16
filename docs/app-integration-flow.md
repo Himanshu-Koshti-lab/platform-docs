@@ -143,7 +143,7 @@ flowchart LR
 | 2 | Request vault access | Team → vault admin | [vault/onboarding.md §3](vault/onboarding.md#3-request-access) | |
 | 2 | Create app, secrets, credentials | Vault admin | [vault/onboarding.md §4](vault/onboarding.md#4-admin-create-the-app-secrets-and-credentials) | |
 | 2 | Load secrets at startup | Team | [vault/README.md §2–4](vault/README.md#2-give-the-app-its-three-values) | [`code/vault/`](../code/vault) |
-| 3 | Database from the registry (kind) | Team PR + PGaas admin token | [pgaas/README.md §4](pgaas/README.md#4-get-a-database-from-the-registry-kubernetes) | [`registry-entry.json`](../code/pgaas/registry-entry.json), [`pgaas-agent.yaml`](../code/pgaas/pgaas-agent.yaml) |
+| 3 | Database from the registry (kind) | Team PR + PGaas admin token | [pgaas/README.md §4](pgaas/README.md#4-get-a-database-from-the-registry-kubernetes), [7 steps](pgaas/onboarding-walkthrough.md) | [`registry-entry.json`](../code/pgaas/registry-entry.json), [`pgaas-agent.yaml`](../code/pgaas/pgaas-agent.yaml) |
 | 3 | Own Postgres, watched by PGaas | Team | [pgaas/README.md §1–2](pgaas/README.md#1-create-a-read-only-role-in-your-database) | [`db-readonly-role.sql`](../code/pgaas/db-readonly-role.sql), [`pgaas-servers.yml`](../code/pgaas/pgaas-servers.yml) |
 | 3 | Database created by an admin | PGaas admin | [pgaas/README.md §5](pgaas/README.md#5-or-ask-an-admin-to-create-one) | |
 | 3 | Full registry flow, failures, retries | — | [PGaas database-setup.md](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/docs/database-setup.md) | |

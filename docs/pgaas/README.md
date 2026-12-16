@@ -91,7 +91,7 @@ The password comes from the terminal or `PGAAS_PASSWORD`, never from the command
 
 ## 4. Get a database from the registry (Kubernetes)
 
-For an app that runs in the kind cluster next to PGaas. Nobody clicks "create": your app is listed in the PGaas repo, and [pgaas-agent](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/agent/README.md) runs beside it, asks PGaas for the database, checks the signed delivery and writes the credentials to a Secret. Your app reads that Secret as environment variables; its code does not change. TaskManager, RPaaS, Vault Manager and Red Skull get their databases this way.
+For an app that runs in the kind cluster next to PGaas. Nobody clicks "create": your app is listed in the PGaas repo, and [pgaas-agent](https://github.com/Himanshu-Koshti-lab/PGaas/blob/main/agent/README.md) runs as a sidecar in your app's pod, asks PGaas for the database, checks the signed delivery and writes the credentials to a Secret. Your app reads that Secret as environment variables; its code does not change. TaskManager, RPaaS, Vault Manager, EDS, ERS, Falcon and Heimdall get their databases this way. Red Skull is the one exception: its agent is a Deployment of its own, because Red Skull's pod needs its own cluster-wide service account and a pod has only one.
 
 ```
 pgaas-agent ──POST /api/v1/databases/orders-service/dev (app token)──▶ PGaas
@@ -115,7 +115,7 @@ your app pods ◀── envFrom: orders-service-db   (they wait until it exists,
    kubectl -n product-dev create secret generic orders-service-pgaas-token --from-literal=PGAAS_TOKEN="$t"; unset t
    ```
 
-3. **Deploy the agent.** Copy [`code/pgaas/pgaas-agent.yaml`](../../code/pgaas/pgaas-agent.yaml) into your `deploy/` folder: a ServiceAccount whose Role may write only your Secret, a Service, and the agent Deployment. Change `orders-service` to your app, and `PGAAS_ENV` if it isn't `dev`. Build the image once with `make agent-image` in `~/Work/PGaas`, then `kubectl apply -f deploy/`.
+3. **Add the agent as a sidecar.** Copy [`code/pgaas/pgaas-agent.yaml`](../../code/pgaas/pgaas-agent.yaml) into your `deploy/` folder: a ServiceAccount whose Role may write only your Secret, the Service PGaas delivers to (`publishNotReadyAddresses: true`), and your app's Deployment with the `pgaas-agent` init container (`restartPolicy: Always`) on port 9080. Already have a Deployment? Merge the parts marked ▶. Change `orders-service` to your app, and `PGAAS_ENV` if it isn't `dev`. Build the image once with `make agent-image` in `~/Work/PGaas`, then `kubectl apply -f deploy/`. Step by step, with the token and troubleshooting: [onboarding-walkthrough.md](onboarding-walkthrough.md).
 
 4. **Point your app at the Secret** `orders-service-db`:
 
@@ -134,7 +134,7 @@ your app pods ◀── envFrom: orders-service-db   (they wait until it exists,
 
    Your app uses other variable names? Map single keys with `secretKeyRef` instead of `envFrom`, as Vault Manager does (`VAULT_DB_URL` from `SPRING_DATASOURCE_URL`).
 
-The database is `<app>-<env>-host-request-db` (here `orders-service-dev-host-request-db`), and its owner login has the same name. In this path the database password lives in the Secret, not in the vault: don't copy it into vault-manager or `.env`. Check progress with `kubectl -n product-dev logs deploy/orders-service-pgaas-agent` or the Registry screen in PGaas (database **Ready**, delivery **Delivered**).
+The database is `<app>-<env>-host-request-db` (here `orders-service-dev-host-request-db`), and its owner login has the same name. In this path the database password lives in the Secret, not in the vault: don't copy it into vault-manager or `.env`. Check progress with `kubectl -n product-dev logs deploy/orders-service -c pgaas-agent` or the Registry screen in PGaas (database **Ready**, delivery **Delivered**).
 
 **From your laptop**, for `psql` or running the app on the host against the same database: `make db-port-forward` in `~/Work/PGaas` opens the cluster's Postgres on `localhost:15432`, and the Secret has the login:
 

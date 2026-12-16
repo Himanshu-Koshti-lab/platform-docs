@@ -45,7 +45,7 @@ Own Postgres:
 Registry + pgaas-agent (kind):
 - [ ] PR to PGaas adding `{"app": "<app-name>", "env": "dev", "url": "http://<app-name>-pgaas-agent.product-dev.svc.cluster.local:8080"}` to `registry/databases.json`, merged
 - [ ] App token issued by a PGaas admin (Registry → issue token), stored in Secret `<app-name>-pgaas-token` without echoing it
-- [ ] `pgaas-agent.yaml` copied into `deploy/` and applied; agent log shows the delivery
+- [ ] `pgaas-agent.yaml` merged into `deploy/` (agent as a sidecar in the app's pod, Service with `publishNotReadyAddresses: true`) and applied; `kubectl logs deploy/<app-name> -c pgaas-agent` shows the delivery
 - [ ] App reads Secret `<app-name>-db` (`envFrom`); no DB password in the vault or `.env`
 - [ ] Registry screen shows the database **Ready** and delivery **Delivered**
 

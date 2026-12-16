@@ -55,7 +55,7 @@ All into the project root. Packages: `npm install express prom-client pino pg`.
 | [`pgaas/db-readonly-role.sql`](pgaas/db-readonly-role.sql) | run in your app's database, as its owner | |
 | [`pgaas/pgaas-servers.yml`](pgaas/pgaas-servers.yml) | `PGaas/pgaas-servers.yml`, under `pgaas.servers` | restart PGaas |
 | [`pgaas/registry-entry.json`](pgaas/registry-entry.json) | `PGaas/registry/databases.json`, by pull request (app in kind) | a PGaas admin issues the app token |
-| [`pgaas/pgaas-agent.yaml`](pgaas/pgaas-agent.yaml) | your app's `deploy/` folder (app in kind) | `kubectl apply`; the app reads Secret `<app>-db` |
+| [`pgaas/pgaas-agent.yaml`](pgaas/pgaas-agent.yaml) | your app's `deploy/` folder (app in kind) | the agent as a sidecar in your app's Deployment; `kubectl apply`; the app reads Secret `<app>-db` |
 | [`pgaas/pgaas-login.sh`](pgaas/pgaas-login.sh) | run it: signs a script in to PGaas 0.13.0+ (encrypted password) | `curl -b <jar>` the API |
 | [`rpaas/rpaas-application.json`](rpaas/rpaas-application.json) | your project, e.g. `rpaas/orders-service.json` | `npm run db:import -- <file>` in RPaaS |
 
